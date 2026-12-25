@@ -9,7 +9,14 @@ Offline Windows desktop app for image conversion and compression. No web views, 
 - xUnit for tests
 - Processing logic lives in `src/CovertiArch.Core`, completely separate from the WPF UI (`src/CovertiArch.App`).
 
-## Phase 4 — Images to PDF (current)
+## Phase 5 — Windows x64 release
+Both packages in `artifacts/release` include .NET 10 and Magick.NET and work offline.
+
+- **Installer:** Run `CovertiArch-1.0.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
+- **Portable:** Extract `CovertiArch-1.0.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
+- The packages are unsigned. Windows may display a publisher warning. Compare `Get-FileHash` results with the accompanying SHA256 text file to check for file corruption.
+
+## Phase 4 — Images to PDF
 - Select **Images to PDF** in the left sidebar
 - Reorder the file list with the **Move up / Move down** buttons or by dragging rows
 - Set the PDF file name (default `images.pdf`) and embedded image quality
@@ -33,7 +40,7 @@ Offline Windows desktop app for image conversion and compression. No web views, 
 - All Phase 1 guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background, error isolation)
 
 ## Phase 1 — App shell + Convert
-- Left sidebar: tool list (Convert active; other tools enabled in later phases)
+- Left sidebar: Convert, Compress to target size, Resize, Images to PDF
 - Center: drag-and-drop area and file list (name, size, dimensions, status, message)
 - Right: Convert settings (output JPG / PNG / WebP, quality sliders)
 - Bottom: output folder, progress bar, Process and Cancel buttons
@@ -59,5 +66,9 @@ Run tests:
 dotnet test CovertiArch.slnx
 ```
 
-## Upcoming phases
-5. Self-contained win-x64 publish and installer
+## Rebuild the release
+From the repository root on Windows with the .NET 10 SDK and Inno Setup 7:
+```powershell
+.\packaging\release.ps1 -Dotnet "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" -Compiler "$env:LOCALAPPDATA\InnoSetup7\ISCC.exe"
+```
+Adjust paths for your machine. The script builds, runs the tests, publishes the self-contained executable, collects dependency notices, and creates the installer, ZIP and SHA256 file. The app project sets the release version. Generated packages stay outside Git.
