@@ -82,18 +82,7 @@ internal static class PdfFiles
                 double h = Math.Max(1, Math.Round(page.Size.Height * settings.PdfDpi / 96));
                 if (w * h > 64_000_000 || w > 32767 || h > 32767)
                     throw new InvalidDataException($"Page {i + 1} is too large. Reduce the PDF DPI.");
-                using var buffer = new InMemoryRandomAccessStream();
-                await page.RenderToStreamAsync(buffer, new PdfPageRenderOptions
-                {
-                    DestinationWidth = (uint)w, DestinationHeight = (uint)h,
-                    BackgroundColor = Windows.UI.Color.FromArgb(255, 255, 255, 255)
-                }).AsTask(token);
-                buffer.Seek(0);
-                using var stream = buffer.AsStreamForRead();
-                using var image = new MagickImage(stream);
-                // Windows can additionally apply desktop display scaling to the rendered bitmap.
-                if (image.Width != w || image.Height != h)
-                    image.Resize(new MagickGeometry((uint)w, (uint)h) { IgnoreAspectRatio = true });
+                using var image = await RenderPageAsync(page, (uint)w, (uint)h, token);
                 image.Density = new Density(settings.PdfDpi, DensityUnit.PixelsPerInch);
                 if (quality != 0) image.Quality = (uint)Math.Clamp(quality, 1, 100);
                 string name = $"{Path.GetFileNameWithoutExtension(source)}_page_{i + 1:D3}.{extension}";
@@ -112,7 +101,33 @@ internal static class PdfFiles
         }
     }
 
-    public static ProcessResult Compress(string source, string folder, CompressSettings settings,
+    internal static async Task<MagickImage> RenderPageAsync(Windows.Data.Pdf.PdfPage page, uint w, uint h,
+        CancellationToken token)
+    {
+        using var buffer = new InMemoryRandomAccessStream();
+        await page.RenderToStreamAsync(buffer, new PdfPageRenderOptions
+        {
+            DestinationWidth = w, DestinationHeight = h,
+            BackgroundColor = Windows.UI.Color.FromArgb(255, 255, 255, 255)
+        }).AsTask(token);
+        buffer.Seek(0);
+        using var stream = buffer.AsStreamForRead();
+        var image = new MagickImage(stream);
+        try
+        {
+            // Windows can additionally apply desktop display scaling to the rendered bitmap.
+            if (image.Width != w || image.Height != h)
+                image.Resize(new MagickGeometry(w, h) { IgnoreAspectRatio = true });
+            return image;
+        }
+        catch
+        {
+            image.Dispose();
+            throw;
+        }
+    }
+
+    public static async Task<ProcessResult> CompressAsync(string source, string folder, CompressSettings settings,
         CancellationToken token, IProgress<double>? progress)
     {
         try
@@ -121,6 +136,15 @@ internal static class PdfFiles
             if (settings.MaxSizeKb < 1) return ProcessResult.Fail("Enter a target of at least 1 KB.");
             byte[] original = File.ReadAllBytes(source);
             long best = original.LongLength;
+            ProcessResult Save(MemoryStream result, bool imageOnly)
+            {
+                Directory.CreateDirectory(folder);
+                string path = FileNameUtil.GetUniquePath(Path.Combine(folder,
+                    Path.GetFileNameWithoutExtension(source) + "_compressed.pdf"));
+                Write(path, result.WriteTo, token);
+                progress?.Report(1);
+                return new ProcessResult { Success = true, OutputCount = 1, OutputPath = path, ImageOnlyPdf = imageOnly };
+            }
             // Always start from the source to avoid compounding JPEG losses.
             (int Quality, double Scale)[] trials = [(0, 1), (85, 1), (65, 1), (45, 1),
                 (55, .75), (50, .5), (45, .35), (40, .25)];
@@ -149,18 +173,19 @@ internal static class PdfFiles
                 using var result = new MemoryStream();
                 pdf.Save(result, false);
                 best = Math.Min(best, result.Length);
-                progress?.Report((i + 1.0) / trials.Length);
+                progress?.Report((i + 1.0) / trials.Length * (settings.AllowImageOnlyPdf ? .4 : 1));
                 if (result.Length <= settings.MaxBytes)
-                {
-                    Directory.CreateDirectory(folder);
-                    string path = FileNameUtil.GetUniquePath(Path.Combine(folder,
-                        Path.GetFileNameWithoutExtension(source) + "_compressed.pdf"));
-                    Write(path, result.WriteTo, token);
-                    return ProcessResult.Ok(path);
-                }
+                    return Save(result, false);
                 if (!eligible) break;
             }
-            return ProcessResult.Fail($"Cannot reach {settings.MaxSizeKb} KB while keeping text and links. " +
+            if (settings.AllowImageOnlyPdf)
+            {
+                using var compact = await ImageOnlyPdf.FitAsync(original, settings.MaxBytes, token, progress);
+                if (compact.Length <= settings.MaxBytes) return Save(compact, true);
+                best = Math.Min(best, compact.Length);
+            }
+            string constraint = settings.AllowImageOnlyPdf ? "with all pages" : "while keeping text and links";
+            return ProcessResult.Fail($"Cannot reach {settings.MaxSizeKb} KB {constraint}. " +
                 $"Smallest size found: {Math.Ceiling(best / 1024d)} KB. Try a larger target.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

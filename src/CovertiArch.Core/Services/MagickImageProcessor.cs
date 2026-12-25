@@ -101,7 +101,7 @@ public sealed class MagickImageProcessor : IImageProcessor
         IProgress<double>? progress = null)
     {
         if (PdfFiles.IsPdf(sourcePath))
-            return Task.Run(() => PdfFiles.Compress(sourcePath, outputDirectory, settings, cancellationToken, progress));
+            return Task.Run(() => PdfFiles.CompressAsync(sourcePath, outputDirectory, settings, cancellationToken, progress));
         return Task.Run(() =>
         {
             try

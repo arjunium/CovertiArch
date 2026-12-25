@@ -72,6 +72,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private int webpQuality = 90;
     [ObservableProperty] private string pdfDpi = "150";
     [ObservableProperty] private string compressMaxSizeKb = "100";
+    [ObservableProperty] private bool allowImageOnlyPdf = true;
     [ObservableProperty] private string selectedResizeUnit = "Pixels";
     [ObservableProperty] private double resizeWidth = 800;
     [ObservableProperty] private double resizeHeight = 0;
@@ -308,7 +309,7 @@ public partial class MainViewModel : ObservableObject
                 PdfDpi = dpi,
                 WebPQuality = WebpQuality
             },
-            Compress = new CompressSettings { MaxSizeKb = maxKb },
+            Compress = new CompressSettings { MaxSizeKb = maxKb, AllowImageOnlyPdf = AllowImageOnlyPdf },
             Resize = new ResizeSettings
             {
                 Unit = SelectedResizeUnit switch

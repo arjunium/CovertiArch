@@ -107,6 +107,7 @@ public sealed class BatchProcessor
                     item.Status = FileWorkStatus.Done;
                     item.OutputPath = result.OutputPath;
                     item.Message = result.OutputCount == 0 ? "Already within target. Original kept." :
+                        result.ImageOnlyPdf ? "Image-only PDF: " + Path.GetFileName(result.OutputPath) :
                         result.OutputCount > 1
                         ? $"Saved {result.OutputCount} pages, starting with {Path.GetFileName(result.OutputPath)}"
                         : "Saved: " + Path.GetFileName(result.OutputPath!);

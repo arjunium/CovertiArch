@@ -97,6 +97,47 @@ public sealed class PdfInputTests : IDisposable
     }
 
     [Fact]
+    public async Task Compress_FallsBackToImagePagesOnlyWhenAllowed()
+    {
+        string source = await CreatePdf();
+        byte[] original = File.ReadAllBytes(source);
+        var options = new CompressSettings { MaxSizeKb = 3, AllowImageOnlyPdf = false };
+        var strict = await processor.CompressToTargetSizeAsync(source, dir, options, default);
+        Assert.False(strict.Success);
+        Assert.Contains("keeping text", strict.Error);
+        options.AllowImageOnlyPdf = true;
+        var result = await processor.CompressToTargetSizeAsync(source, dir, options, default);
+        Assert.True(result.Success, result.Error);
+        Assert.True(result.ImageOnlyPdf);
+        Assert.True(new FileInfo(result.OutputPath!).Length <= options.MaxBytes);
+        Assert.Equal(original, File.ReadAllBytes(source));
+        using var pdf = PdfReader.Open(result.OutputPath!, PdfDocumentOpenMode.Import);
+        Assert.Equal(2, pdf.PageCount);
+        Assert.Equal(432, pdf.Pages[0].Width.Point, 2);
+        Assert.Equal(144, pdf.Pages[1].Height.Point, 2);
+        var render = await processor.ConvertAsync(result.OutputPath!, dir, new() { PdfDpi = 72 }, default);
+        Assert.True(render.Success, render.Error);
+        Assert.Equal(2, render.OutputCount);
+        using var second = new MagickImage(Path.Combine(dir, "我的 scan_compressed_page_002.jpg"));
+        Assert.True(second.GetPixels().GetPixel(30, 40).ToColor()!.R < 100);
+    }
+
+    [Fact]
+    public async Task Compress_SinglePageCanFitOneKb()
+    {
+        string photo = Path.Combine(dir, "scan.png");
+        TestHelpers.CreateNoiseImage(photo, 432, 288, 42);
+        var source = await processor.CreatePdfAsync([photo], dir, new(), default);
+        var result = await processor.CompressToTargetSizeAsync(source.OutputPath!, dir, new() { MaxSizeKb = 1 }, default);
+        Assert.True(result.Success, result.Error);
+        Assert.True(new FileInfo(result.OutputPath!).Length <= 1024);
+        var render = await processor.ConvertAsync(result.OutputPath!, dir, new(), default);
+        Assert.True(render.Success, render.Error);
+        using var page = new MagickImage(render.OutputPath!);
+        Assert.InRange(page.GetPixels().GetPixel(100, 100).ToColor()!.R, 60, 190);
+    }
+
+    [Fact]
     public async Task Compress_ReportsImpossibleTargetAndAlreadySmallFiles()
     {
         string source = await CreatePdf();

@@ -2,9 +2,10 @@
 
 Offline Windows desktop app for image and PDF conversion, compression and merging. No web views, cloud services or telemetry.
 
-## PDF input in version 1.1.0
+## PDF input and compression in version 1.2.0
 - **Convert:** Add one or more PDFs. Choose JPG, PNG or WebP and 36–600 DPI (default 150). Each page becomes a separate file such as `report_page_001.png`. Large pages may need a lower DPI. Cancel keeps completed pages.
-- **Compress to target size:** The KB limit applies to each whole PDF. The app compresses streams and tries lower quality and resolution for supported embedded images, preserving the text layer and links. It saves `report_compressed.pdf` only when the target is met and the result is smaller. Hover over a row to see why a file was skipped or why a target was unreachable.
+- **Compress to target size:** The KB limit applies to each whole PDF. The app first compresses streams and embedded images while keeping text and links. If that fails to fit, **Allow image-only PDF if needed** (on by default) lets the app render all pages at progressively lower quality and resolution, including grayscale for very small targets. Image-only copies lose search, text selection, links and interactive forms. Very small copies may be unreadable. Uncheck this option to require text preservation.
+- The app saves `report_compressed.pdf` only when the entire output fits and the result is smaller. Some targets cannot hold all pages even at minimum quality. Hover over a row for the result or smallest size found. Originals are untouched.
 - **Merge to PDF:** Mix PDFs and images. Each PDF contributes all its pages at its position in the list. Reorder files before processing. The quality slider applies to standalone images.
 - **Resize** takes images only. Convert PDF pages to images first if needed.
 - Password prompts and signature preservation are unsupported. Keep the original signed document. Merging imports pages; document-level features such as bookmarks and interactive forms may not carry over.
@@ -20,8 +21,8 @@ Offline Windows desktop app for image and PDF conversion, compression and mergin
 ## Phase 5 — Windows x64 release
 Both packages in `artifacts/release` include .NET 10 and Magick.NET and work offline on Windows 10 build 19041 or newer (x64).
 
-- **Installer:** Run `CovertiArch-1.1.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
-- **Portable:** Extract `CovertiArch-1.1.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
+- **Installer:** Run `CovertiArch-1.2.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
+- **Portable:** Extract `CovertiArch-1.2.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
 - The packages are unsigned. Windows may display a publisher warning. Compare `Get-FileHash` results with the accompanying SHA256 text file to check for file corruption.
 
 ## Phase 4 — Images to PDF

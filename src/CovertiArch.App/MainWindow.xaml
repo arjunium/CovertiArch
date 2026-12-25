@@ -189,9 +189,11 @@
 
                         <TextBlock Text="Output format" Margin="0,0,0,4" />
                         <TextBlock Text="Images → JPG   •   PDF → PDF" FontWeight="SemiBold" Margin="0,0,0,12" />
-                        <TextBlock TextWrapping="Wrap" Text="The limit applies to each whole PDF. Text and links stay intact. If the file already fits or the limit cannot be met, no copy is saved. Hover over a row for details." />
+                        <CheckBox Content="Allow image-only PDF if needed" IsChecked="{Binding AllowImageOnlyPdf}" Margin="0,0,0,6" />
+                        <TextBlock TextWrapping="Wrap" Text="The limit applies to the whole PDF. We try to keep text and links first. Image-only pages lose search, selection, links and forms. Very small targets may produce blurry or grayscale pages." />
+                        <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="If the PDF already fits or the limit is unreachable, no copy is saved. Hover over the row for details." />
 
-                        <TextBlock Text="How it works" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock Text="For standalone images" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock TextWrapping="Wrap" Opacity="0.8"
                                    Text="Finds the highest JPG quality that fits under the target size (never below quality 40). If quality 40 still does not fit, dimensions are reduced step by step until it does." />
                     </StackPanel>
