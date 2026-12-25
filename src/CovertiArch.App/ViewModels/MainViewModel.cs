@@ -78,6 +78,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool resizeLockAspectRatio = true;
     [ObservableProperty] private string selectedResizeOutputFormat = "Keep original";
     [ObservableProperty] private int resizeQuality = 90;
+    [ObservableProperty] private string pdfOutputFileName = "images.pdf";
+    [ObservableProperty] private int pdfQuality = 90;
     [ObservableProperty] private double overallProgress;
     [ObservableProperty] private string statusText = "Ready.";
     [ObservableProperty] private bool isBusy;
@@ -88,7 +90,8 @@ public partial class MainViewModel : ObservableObject
     public bool IsConvertSettingsVisible => SelectedTool?.Kind == ToolKind.Convert;
     public bool IsCompressSettingsVisible => SelectedTool?.Kind == ToolKind.Compress;
     public bool IsResizeSettingsVisible => SelectedTool?.Kind == ToolKind.Resize;
-    public bool IsToolComingLater => SelectedTool?.Kind == ToolKind.ImagesToPdf;
+    public bool IsPdfSettingsVisible => SelectedTool?.Kind == ToolKind.ImagesToPdf;
+    public bool IsToolComingLater => false;
 
     public MainViewModel() : this(new MagickImageProcessor()) { }
 
@@ -98,7 +101,7 @@ public partial class MainViewModel : ObservableObject
         Tools.Add(new ToolOption(ToolKind.Convert, "Convert", "JPG, PNG, WebP, HEIC in; JPG, PNG, WebP out"));
         Tools.Add(new ToolOption(ToolKind.Compress, "Compress to target size", "Fit a max size in KB (JPG)"));
         Tools.Add(new ToolOption(ToolKind.Resize, "Resize", "Pixels, cm or inches, with DPI and aspect lock"));
-        Tools.Add(new ToolOption(ToolKind.ImagesToPdf, "Images to PDF (coming next)", "Phase 4"));
+        Tools.Add(new ToolOption(ToolKind.ImagesToPdf, "Images to PDF", "Reorderable list, one image per page"));
         SelectedTool = Tools[0];
     }
 
@@ -113,6 +116,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsConvertSettingsVisible));
         OnPropertyChanged(nameof(IsCompressSettingsVisible));
         OnPropertyChanged(nameof(IsResizeSettingsVisible));
+        OnPropertyChanged(nameof(IsPdfSettingsVisible));
         OnPropertyChanged(nameof(IsToolComingLater));
     }
 
@@ -120,6 +124,30 @@ public partial class MainViewModel : ObservableObject
     private void SetCompressPreset(int kb)
     {
         CompressMaxSizeKb = kb;
+    }
+
+    [RelayCommand]
+    private void MoveUp(FileItemViewModel? item) => MoveBy(item, -1);
+
+    [RelayCommand]
+    private void MoveDown(FileItemViewModel? item) => MoveBy(item, 1);
+
+    private void MoveBy(FileItemViewModel? item, int delta)
+    {
+        if (IsBusy || item == null) return;
+        int index = Files.IndexOf(item);
+        int target = index + delta;
+        if (index < 0 || target < 0 || target >= Files.Count) return;
+        Files.Move(index, target);
+    }
+
+    public void MoveItem(FileItemViewModel? dragged, FileItemViewModel? target)
+    {
+        if (IsBusy || dragged == null || target == null || ReferenceEquals(dragged, target)) return;
+        int from = Files.IndexOf(dragged);
+        int to = Files.IndexOf(target);
+        if (from < 0 || to < 0) return;
+        Files.Move(from, to);
     }
 
     [RelayCommand]
@@ -215,7 +243,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (IsBusy) return;
         var tool = SelectedTool?.Kind;
-        if (tool != ToolKind.Convert && tool != ToolKind.Compress && tool != ToolKind.Resize)
+        if (tool != ToolKind.Convert && tool != ToolKind.Compress && tool != ToolKind.Resize && tool != ToolKind.ImagesToPdf)
         {
             StatusText = "This tool is not implemented yet (coming in a later phase).";
             return;
@@ -238,6 +266,11 @@ public partial class MainViewModel : ObservableObject
         if (tool == ToolKind.Resize && ResizeDpi <= 0)
         {
             StatusText = "Enter a DPI greater than 0.";
+            return;
+        }
+        if (tool == ToolKind.ImagesToPdf && string.IsNullOrWhiteSpace(PdfOutputFileName))
+        {
+            StatusText = "Enter a PDF file name.";
             return;
         }
 
@@ -285,6 +318,11 @@ public partial class MainViewModel : ObservableObject
                     _ => null
                 },
                 Quality = ResizeQuality
+            },
+            Pdf = new PdfSettings
+            {
+                OutputFileName = PdfOutputFileName,
+                Quality = PdfQuality
             }
         };
 
@@ -300,6 +338,8 @@ public partial class MainViewModel : ObservableObject
             }
         });
 
+        var overall = new Progress<double>(p => OverallProgress = p);
+
         try
         {
             var outcome = await _batchProcessor.RunAsync(
@@ -311,9 +351,8 @@ public partial class MainViewModel : ObservableObject
                 {
                     if (modelToVm.TryGetValue(item, out var vm))
                         System.Windows.Application.Current?.Dispatcher.Invoke(vm.RefreshFromModel);
-                });
-
-            OverallProgress = 100;
+                },
+                overall);
             StatusText = outcome.Canceled
                 ? $"Canceled. {outcome.Succeeded} succeeded, {outcome.Failed} failed."
                 : $"Finished. {outcome.Succeeded} succeeded, {outcome.Failed} failed. Output: {OutputFolder}";

@@ -9,6 +9,7 @@ public sealed class BatchOptions
     public ConvertSettings Convert { get; set; } = new();
     public CompressSettings Compress { get; set; } = new();
     public ResizeSettings Resize { get; set; } = new();
+    public PdfSettings Pdf { get; set; } = new();
 }
 
 public sealed class BatchItemUpdate
@@ -38,18 +39,34 @@ public sealed class BatchProcessor
 
     public ImageInfo ReadInfo(string path) => _processor.ReadInfo(path);
 
-    public async Task<BatchOutcome> RunAsync(
+    public Task<BatchOutcome> RunAsync(
         IReadOnlyList<FileItem> items,
         BatchOptions options,
         CancellationToken cancellationToken,
         IProgress<BatchItemUpdate>? progress = null,
-        Action<FileItem>? itemUpdated = null)
+        Action<FileItem>? itemUpdated = null,
+        IProgress<double>? overallProgress = null)
+    {
+        if (options.Tool == ToolKind.ImagesToPdf)
+            return RunPdfAsync(items, options, cancellationToken, itemUpdated, overallProgress);
+
+        return RunPerFileAsync(items, options, cancellationToken, progress, itemUpdated, overallProgress);
+    }
+
+    private async Task<BatchOutcome> RunPerFileAsync(
+        IReadOnlyList<FileItem> items,
+        BatchOptions options,
+        CancellationToken cancellationToken,
+        IProgress<BatchItemUpdate>? progress,
+        Action<FileItem>? itemUpdated,
+        IProgress<double>? overallProgress)
     {
         int succeeded = 0, failed = 0;
         bool canceled = false;
 
-        foreach (var item in items)
+        for (int i = 0; i < items.Count; i++)
         {
+            var item = items[i];
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -112,8 +129,8 @@ public sealed class BatchProcessor
                 canceled = true;
                 item.Status = FileWorkStatus.Failed;
                 item.Message = "Canceled.";
-                failed++;
                 itemUpdated?.Invoke(item);
+                failed++;
             }
             catch (Exception ex)
             {
@@ -123,6 +140,8 @@ public sealed class BatchProcessor
                 item.Message = ex.Message;
                 itemUpdated?.Invoke(item);
             }
+
+            overallProgress?.Report((double)(i + 1) / items.Count * 100.0);
         }
 
         // Mark still-pending items if cancellation happened between iterations.
@@ -132,11 +151,81 @@ public sealed class BatchProcessor
             {
                 item.Status = FileWorkStatus.Failed;
                 item.Message = "Canceled.";
-                failed++;
                 itemUpdated?.Invoke(item);
             }
         }
 
         return new BatchOutcome { Succeeded = succeeded, Failed = failed, Canceled = canceled || cancellationToken.IsCancellationRequested };
+    }
+
+    private async Task<BatchOutcome> RunPdfAsync(
+        IReadOnlyList<FileItem> items,
+        BatchOptions options,
+        CancellationToken cancellationToken,
+        Action<FileItem>? itemUpdated,
+        IProgress<double>? overallProgress)
+    {
+        foreach (var item in items)
+        {
+            item.Status = FileWorkStatus.Processing;
+            item.Message = "Adding to PDF...";
+            item.Progress = 0;
+            itemUpdated?.Invoke(item);
+        }
+
+        PdfResult result;
+        try
+        {
+            var pdfProgress = overallProgress == null ? null : new Progress<double>(p => overallProgress.Report(p));
+            result = await _processor.CreatePdfAsync(
+                items.Select(i => i.SourcePath).ToList(),
+                options.OutputDirectory,
+                options.Pdf,
+                cancellationToken,
+                pdfProgress);
+        }
+        catch (OperationCanceledException)
+        {
+            foreach (var item in items)
+            {
+                item.Status = FileWorkStatus.Failed;
+                item.Message = "Canceled.";
+                itemUpdated?.Invoke(item);
+            }
+            overallProgress?.Report(100);
+            return new BatchOutcome { Succeeded = 0, Failed = items.Count, Canceled = true };
+        }
+
+        var skipped = result.Skipped.ToDictionary(s => s.SourcePath, StringComparer.OrdinalIgnoreCase);
+        int succeeded = 0, failed = 0;
+
+        foreach (var item in items)
+        {
+            if (skipped.TryGetValue(item.SourcePath, out var skip))
+            {
+                item.Status = FileWorkStatus.Failed;
+                item.Message = skip.Error;
+                failed++;
+            }
+            else if (result.Success)
+            {
+                item.Status = FileWorkStatus.Done;
+                item.OutputPath = result.OutputPath;
+                item.Message = "In PDF: " + Path.GetFileName(result.OutputPath!);
+                item.Progress = 100;
+                succeeded++;
+            }
+            else
+            {
+                item.Status = FileWorkStatus.Failed;
+                item.Message = result.Error;
+                failed++;
+            }
+            itemUpdated?.Invoke(item);
+        }
+
+        overallProgress?.Report(100);
+        bool canceled = result.Error == "Canceled." || cancellationToken.IsCancellationRequested;
+        return new BatchOutcome { Succeeded = succeeded, Failed = failed, Canceled = canceled };
     }
 }

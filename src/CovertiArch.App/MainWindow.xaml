@@ -58,7 +58,9 @@
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Files}" AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                          SelectionMode="Single" x:Name="FilesGrid">
+                          SelectionMode="Single" x:Name="FilesGrid"
+                          AllowDrop="True" PreviewMouseLeftButtonDown="FilesGrid_PreviewMouseLeftButtonDown"
+                          PreviewMouseMove="FilesGrid_PreviewMouseMove" DragOver="FilesGrid_DragOver" Drop="FilesGrid_Drop">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Name" Binding="{Binding FileName}" Width="2*" />
                         <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="100" />
@@ -71,6 +73,8 @@
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
                     <Button Content="Add files..." Command="{Binding AddFilesCommand}" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Remove selected" Click="RemoveSelected_Click" Padding="12,6" Margin="0,0,8,0" />
+                    <Button Content="Move up" Command="{Binding MoveUpCommand}" CommandParameter="{Binding SelectedItem, ElementName=FilesGrid}" Padding="12,6" Margin="0,0,8,0" />
+                    <Button Content="Move down" Command="{Binding MoveDownCommand}" CommandParameter="{Binding SelectedItem, ElementName=FilesGrid}" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Clear list" Command="{Binding ClearListCommand}" Padding="12,6" />
                 </StackPanel>
             </Grid>
@@ -234,20 +238,32 @@
                                    Text="With aspect ratio locked, enter one dimension (set the other to 0) or a bounding box; the image keeps its proportions. With the lock off, both dimensions are used exactly. Keep original falls back to JPG for HEIC input." />
                     </StackPanel>
 
-                    <!-- Coming later -->
-                    <TextBlock TextWrapping="Wrap" Opacity="0.8">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
+                    <!-- Images to PDF settings -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsToolComingLater}" Value="True">
+                                    <DataTrigger Binding="{Binding IsPdfSettingsVisible}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </TextBlock.Style>
-                        This tool will be enabled in an upcoming phase.
-                    </TextBlock>
+                        </StackPanel.Style>
+
+                        <TextBlock Text="PDF file name" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding PdfOutputFileName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" VerticalContentAlignment="Center" />
+
+                        <TextBlock Text="Image quality inside PDF" Margin="0,0,0,4" />
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding PdfQuality}" Width="36" TextAlignment="Right" />
+                            <Slider Minimum="1" Maximum="100" Value="{Binding PdfQuality}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                        </DockPanel>
+
+                        <TextBlock Text="Page order" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock TextWrapping="Wrap" Opacity="0.8"
+                                   Text="One image per page, in the order shown in the file list. Use Move up / Move down or drag rows to reorder. Each page uses the image's own dimensions; unreadable images are skipped with an error and the rest still go into the PDF. If the PDF name exists, a suffix is added." />
+                    </StackPanel>
 
                     <TextBlock Text="Global behavior" FontWeight="SemiBold" Margin="0,16,0,4" />
                     <TextBlock TextWrapping="Wrap" Opacity="0.8"

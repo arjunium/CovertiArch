@@ -9,6 +9,7 @@ public interface IImageProcessor
     Task<ProcessResult> ConvertAsync(string sourcePath, string outputDirectory, ConvertSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
     Task<ProcessResult> CompressToTargetSizeAsync(string sourcePath, string outputDirectory, CompressSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
     Task<ProcessResult> ResizeAsync(string sourcePath, string outputDirectory, ResizeSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
+    Task<PdfResult> CreatePdfAsync(IReadOnlyList<string> sourcePaths, string outputDirectory, PdfSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
 }
 
 public sealed class MagickImageProcessor : IImageProcessor
@@ -249,6 +250,84 @@ public sealed class MagickImageProcessor : IImageProcessor
             catch (Exception ex)
             {
                 return ProcessResult.Fail(ex.Message);
+            }
+        }, cancellationToken);
+    }
+
+    public Task<PdfResult> CreatePdfAsync(
+        IReadOnlyList<string> sourcePaths,
+        string outputDirectory,
+        PdfSettings settings,
+        CancellationToken cancellationToken,
+        IProgress<double>? progress = null)
+    {
+        return Task.Run(() =>
+        {
+            var skipped = new List<SkippedImage>();
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                Directory.CreateDirectory(outputDirectory);
+
+                using var collection = new MagickImageCollection();
+                int total = Math.Max(1, sourcePaths.Count);
+                int processed = 0;
+
+                foreach (string path in sourcePaths)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    MagickImage? image = null;
+                    try
+                    {
+                        image = new MagickImage(path);
+                        image.AutoOrient();
+                        image.BackgroundColor = MagickColors.White;
+                        image.Alpha(AlphaAction.Remove);
+                        image.Format = MagickFormat.Jpeg;
+                        image.Quality = (uint)Math.Clamp(settings.Quality, 1, 100);
+                        collection.Add(image);
+                        image = null; // ownership transferred to the collection
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        image?.Dispose();
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        image?.Dispose();
+                        skipped.Add(new SkippedImage(path, ex.Message));
+                    }
+
+                    processed++;
+                    progress?.Report((double)processed / total * 0.9);
+                }
+
+                if (collection.Count == 0)
+                {
+                    return PdfResult.Fail("No readable images to include in the PDF." +
+                        (skipped.Count > 0 ? " First error: " + skipped[0].Error : ""), skipped);
+                }
+
+                string fileName = FileNameUtil.SanitizeFileName(settings.OutputFileName);
+                if (!fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                    fileName += ".pdf";
+                string desired = Path.Combine(outputDirectory, fileName);
+                string outputPath = FileNameUtil.GetUniquePath(desired);
+
+                cancellationToken.ThrowIfCancellationRequested();
+                collection.Write(outputPath, MagickFormat.Pdf);
+                progress?.Report(1.0);
+
+                return PdfResult.Ok(outputPath, skipped);
+            }
+            catch (OperationCanceledException)
+            {
+                return PdfResult.Fail("Canceled.", skipped);
+            }
+            catch (Exception ex)
+            {
+                return PdfResult.Fail(ex.Message, skipped);
             }
         }, cancellationToken);
     }

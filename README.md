@@ -9,7 +9,15 @@ Offline Windows desktop app for image conversion and compression. No web views, 
 - xUnit for tests
 - Processing logic lives in `src/CovertiArch.Core`, completely separate from the WPF UI (`src/CovertiArch.App`).
 
-## Phase 3 — Resize (current)
+## Phase 4 — Images to PDF (current)
+- Select **Images to PDF** in the left sidebar
+- Reorder the file list with the **Move up / Move down** buttons or by dragging rows
+- Set the PDF file name (default `images.pdf`) and embedded image quality
+- One image per page in list order; each page uses the image's own dimensions (no cropping or forced page size)
+- Unreadable images are skipped with a clear error in their row, and the remaining images still go into the PDF
+- Existing PDFs are never overwritten; a suffix such as `_1` is added
+
+## Phase 3 — Resize
 - Select **Resize** in the left sidebar
 - Unit: **Pixels**, **Centimeters**, or **Inches** (physical units converted using the DPI setting)
 - Width / Height, DPI (also written to the output file's resolution metadata), **Lock aspect ratio** checkbox
@@ -52,5 +60,4 @@ dotnet test CovertiArch.slnx
 ```
 
 ## Upcoming phases
-4. Images to PDF (reorderable list, one image per page)
 5. Self-contained win-x64 publish and installer
