@@ -9,7 +9,15 @@ Offline Windows desktop app for image conversion and compression. No web views, 
 - xUnit for tests
 - Processing logic lives in `src/CovertiArch.Core`, completely separate from the WPF UI (`src/CovertiArch.App`).
 
-## Phase 2 — Compress to target size (current)
+## Phase 3 — Resize (current)
+- Select **Resize** in the left sidebar
+- Unit: **Pixels**, **Centimeters**, or **Inches** (physical units converted using the DPI setting)
+- Width / Height, DPI (also written to the output file's resolution metadata), **Lock aspect ratio** checkbox
+- With the lock on, enter one dimension (leave the other 0) or a bounding box; with the lock off, both dimensions are applied exactly
+- Output format: **Keep original** (HEIC falls back to JPG), JPG, PNG, or WebP; quality slider for JPG/WebP
+- All previous guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background for JPG, error isolation)
+
+## Phase 2 — Compress to target size
 - Select **Compress to target size** in the left sidebar
 - Enter a max size in KB (1 KB = 1024 bytes) or click presets **20 / 50 / 100 / 200 KB**
 - Output is always JPG; quality is binary-searched for the highest value that fits without going below quality 40
@@ -44,6 +52,5 @@ dotnet test CovertiArch.slnx
 ```
 
 ## Upcoming phases
-3. Resize (pixels / cm / inches, DPI, aspect ratio lock)
 4. Images to PDF (reorderable list, one image per page)
 5. Self-contained win-x64 publish and installer

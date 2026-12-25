@@ -22,3 +22,10 @@ public enum FileWorkStatus
     Done,
     Failed
 }
+
+public enum ResizeUnit
+{
+    Pixels,
+    Centimeters,
+    Inches
+}

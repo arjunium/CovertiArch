@@ -62,6 +62,8 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<FileItemViewModel> Files { get; } = new();
     public ObservableCollection<string> OutputFormats { get; } = new(new[] { "JPG", "PNG", "WebP" });
     public IReadOnlyList<int> CompressPresets { get; } = CompressSettings.Presets;
+    public ObservableCollection<string> ResizeUnits { get; } = new(new[] { "Pixels", "Centimeters", "Inches" });
+    public ObservableCollection<string> ResizeOutputFormats { get; } = new(new[] { "Keep original", "JPG", "PNG", "WebP" });
 
     [ObservableProperty] private ToolOption? selectedTool;
     [ObservableProperty] private string outputFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "CovertiArch Output");
@@ -69,6 +71,13 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private int jpgQuality = 90;
     [ObservableProperty] private int webpQuality = 90;
     [ObservableProperty] private int compressMaxSizeKb = 100;
+    [ObservableProperty] private string selectedResizeUnit = "Pixels";
+    [ObservableProperty] private double resizeWidth = 800;
+    [ObservableProperty] private double resizeHeight = 0;
+    [ObservableProperty] private double resizeDpi = 300;
+    [ObservableProperty] private bool resizeLockAspectRatio = true;
+    [ObservableProperty] private string selectedResizeOutputFormat = "Keep original";
+    [ObservableProperty] private int resizeQuality = 90;
     [ObservableProperty] private double overallProgress;
     [ObservableProperty] private string statusText = "Ready.";
     [ObservableProperty] private bool isBusy;
@@ -78,7 +87,8 @@ public partial class MainViewModel : ObservableObject
     public bool IsWebpOptionsVisible => SelectedOutputFormat == "WebP";
     public bool IsConvertSettingsVisible => SelectedTool?.Kind == ToolKind.Convert;
     public bool IsCompressSettingsVisible => SelectedTool?.Kind == ToolKind.Compress;
-    public bool IsToolComingLater => SelectedTool?.Kind == ToolKind.Resize || SelectedTool?.Kind == ToolKind.ImagesToPdf;
+    public bool IsResizeSettingsVisible => SelectedTool?.Kind == ToolKind.Resize;
+    public bool IsToolComingLater => SelectedTool?.Kind == ToolKind.ImagesToPdf;
 
     public MainViewModel() : this(new MagickImageProcessor()) { }
 
@@ -87,7 +97,7 @@ public partial class MainViewModel : ObservableObject
         _batchProcessor = new BatchProcessor(processor);
         Tools.Add(new ToolOption(ToolKind.Convert, "Convert", "JPG, PNG, WebP, HEIC in; JPG, PNG, WebP out"));
         Tools.Add(new ToolOption(ToolKind.Compress, "Compress to target size", "Fit a max size in KB (JPG)"));
-        Tools.Add(new ToolOption(ToolKind.Resize, "Resize (coming next)", "Phase 3"));
+        Tools.Add(new ToolOption(ToolKind.Resize, "Resize", "Pixels, cm or inches, with DPI and aspect lock"));
         Tools.Add(new ToolOption(ToolKind.ImagesToPdf, "Images to PDF (coming next)", "Phase 4"));
         SelectedTool = Tools[0];
     }
@@ -102,6 +112,7 @@ public partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsConvertSettingsVisible));
         OnPropertyChanged(nameof(IsCompressSettingsVisible));
+        OnPropertyChanged(nameof(IsResizeSettingsVisible));
         OnPropertyChanged(nameof(IsToolComingLater));
     }
 
@@ -204,7 +215,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (IsBusy) return;
         var tool = SelectedTool?.Kind;
-        if (tool != ToolKind.Convert && tool != ToolKind.Compress)
+        if (tool != ToolKind.Convert && tool != ToolKind.Compress && tool != ToolKind.Resize)
         {
             StatusText = "This tool is not implemented yet (coming in a later phase).";
             return;
@@ -222,6 +233,11 @@ public partial class MainViewModel : ObservableObject
         if (tool == ToolKind.Compress && CompressMaxSizeKb < 1)
         {
             StatusText = "Enter a max size of at least 1 KB.";
+            return;
+        }
+        if (tool == ToolKind.Resize && ResizeDpi <= 0)
+        {
+            StatusText = "Enter a DPI greater than 0.";
             return;
         }
 
@@ -248,7 +264,28 @@ public partial class MainViewModel : ObservableObject
                 JpgQuality = JpgQuality,
                 WebPQuality = WebpQuality
             },
-            Compress = new CompressSettings { MaxSizeKb = CompressMaxSizeKb }
+            Compress = new CompressSettings { MaxSizeKb = CompressMaxSizeKb },
+            Resize = new ResizeSettings
+            {
+                Unit = SelectedResizeUnit switch
+                {
+                    "Centimeters" => ResizeUnit.Centimeters,
+                    "Inches" => ResizeUnit.Inches,
+                    _ => ResizeUnit.Pixels
+                },
+                Width = ResizeWidth,
+                Height = ResizeHeight,
+                Dpi = ResizeDpi,
+                LockAspectRatio = ResizeLockAspectRatio,
+                Format = SelectedResizeOutputFormat switch
+                {
+                    "JPG" => OutputImageFormat.Jpg,
+                    "PNG" => OutputImageFormat.Png,
+                    "WebP" => OutputImageFormat.WebP,
+                    _ => null
+                },
+                Quality = ResizeQuality
+            }
         };
 
         var modelToVm = Files.ToDictionary(vm => vm.Model, vm => vm);

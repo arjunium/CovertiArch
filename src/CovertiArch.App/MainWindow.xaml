@@ -183,6 +183,57 @@
                                    Text="Finds the highest JPG quality that fits under the target size (never below quality 40). If quality 40 still does not fit, dimensions are reduced step by step until it does." />
                     </StackPanel>
 
+                    <!-- Resize settings -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsResizeSettingsVisible}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <TextBlock Text="Unit" Margin="0,0,0,4" />
+                        <ComboBox ItemsSource="{Binding ResizeUnits}" SelectedItem="{Binding SelectedResizeUnit}" Margin="0,0,0,10" />
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Width" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding ResizeWidth, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Height" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding ResizeHeight, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="DPI (used for cm/inches and saved in the file)" Margin="0,0,0,4" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding ResizeDpi, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" VerticalContentAlignment="Center" />
+
+                        <CheckBox Content="Lock aspect ratio" IsChecked="{Binding ResizeLockAspectRatio}" Margin="0,0,0,12" />
+
+                        <TextBlock Text="Output format" Margin="0,0,0,4" />
+                        <ComboBox ItemsSource="{Binding ResizeOutputFormats}" SelectedItem="{Binding SelectedResizeOutputFormat}" Margin="0,0,0,12" />
+
+                        <TextBlock Text="JPG / WebP quality" Margin="0,0,0,4" />
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ResizeQuality}" Width="36" TextAlignment="Right" />
+                            <Slider Minimum="1" Maximum="100" Value="{Binding ResizeQuality}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                        </DockPanel>
+
+                        <TextBlock Text="Tip" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock TextWrapping="Wrap" Opacity="0.8"
+                                   Text="With aspect ratio locked, enter one dimension (set the other to 0) or a bounding box; the image keeps its proportions. With the lock off, both dimensions are used exactly. Keep original falls back to JPG for HEIC input." />
+                    </StackPanel>
+
                     <!-- Coming later -->
                     <TextBlock TextWrapping="Wrap" Opacity="0.8">
                         <TextBlock.Style>

@@ -8,6 +8,7 @@ public interface IImageProcessor
     ImageInfo ReadInfo(string path);
     Task<ProcessResult> ConvertAsync(string sourcePath, string outputDirectory, ConvertSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
     Task<ProcessResult> CompressToTargetSizeAsync(string sourcePath, string outputDirectory, CompressSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
+    Task<ProcessResult> ResizeAsync(string sourcePath, string outputDirectory, ResizeSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
 }
 
 public sealed class MagickImageProcessor : IImageProcessor
@@ -174,5 +175,91 @@ public sealed class MagickImageProcessor : IImageProcessor
                 return ProcessResult.Fail(ex.Message);
             }
         }, cancellationToken);
+    }
+
+    public Task<ProcessResult> ResizeAsync(
+        string sourcePath,
+        string outputDirectory,
+        ResizeSettings settings,
+        CancellationToken cancellationToken,
+        IProgress<double>? progress = null)
+    {
+        return Task.Run(() =>
+        {
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                Directory.CreateDirectory(outputDirectory);
+
+                progress?.Report(0.05);
+                using var image = new MagickImage(sourcePath);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                image.AutoOrient();
+                var target = ResizeCalculator.Calculate((int)image.Width, (int)image.Height, settings);
+
+                image.Resize(new MagickGeometry((uint)target.Width, (uint)target.Height)
+                {
+                    IgnoreAspectRatio = target.IgnoreAspectRatio
+                });
+                progress?.Report(0.5);
+
+                var outputFormat = settings.Format ?? DetectFormat(sourcePath);
+                string ext = outputFormat switch
+                {
+                    OutputImageFormat.Png => ".png",
+                    OutputImageFormat.WebP => ".webp",
+                    _ => ".jpg"
+                };
+
+                if (outputFormat == OutputImageFormat.Jpg)
+                {
+                    image.BackgroundColor = MagickColors.White;
+                    image.Alpha(AlphaAction.Remove);
+                    image.Format = MagickFormat.Jpeg;
+                    image.Quality = (uint)Math.Clamp(settings.Quality, 1, 100);
+                }
+                else if (outputFormat == OutputImageFormat.Png)
+                {
+                    image.Format = MagickFormat.Png;
+                }
+                else if (outputFormat == OutputImageFormat.WebP)
+                {
+                    image.Format = MagickFormat.WebP;
+                    image.Quality = (uint)Math.Clamp(settings.Quality, 1, 100);
+                }
+
+                image.Density = new Density(settings.Dpi, settings.Dpi, DensityUnit.PixelsPerInch);
+
+                string baseName = FileNameUtil.SanitizeFileName(Path.GetFileNameWithoutExtension(sourcePath));
+                string desired = Path.Combine(outputDirectory, baseName + ext);
+                string outputPath = FileNameUtil.GetUniquePath(desired);
+
+                cancellationToken.ThrowIfCancellationRequested();
+                progress?.Report(0.85);
+                image.Write(outputPath);
+                progress?.Report(1.0);
+
+                return ProcessResult.Ok(outputPath);
+            }
+            catch (OperationCanceledException)
+            {
+                return ProcessResult.Fail("Canceled.");
+            }
+            catch (Exception ex)
+            {
+                return ProcessResult.Fail(ex.Message);
+            }
+        }, cancellationToken);
+    }
+
+    private static OutputImageFormat DetectFormat(string path)
+    {
+        return Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => OutputImageFormat.Png,
+            ".webp" => OutputImageFormat.WebP,
+            _ => OutputImageFormat.Jpg // includes HEIC input since HEIC encoding is unavailable
+        };
     }
 }
