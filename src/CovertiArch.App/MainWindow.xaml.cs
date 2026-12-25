@@ -43,7 +43,7 @@ public partial class MainWindow : Window
 
     private void FilesGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        _draggedItem = (FilesGrid.SelectedItem as FileItemViewModel) ?? GetRowItem(e.OriginalSource as DependencyObject);
+        _draggedItem = GetRowItem(e.OriginalSource as DependencyObject);
         _dragStart = e.GetPosition(null);
     }
 

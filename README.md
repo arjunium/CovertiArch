@@ -1,23 +1,31 @@
 ﻿# CovertiArch
 
-Offline Windows desktop app for image conversion and compression. No web views, no cloud services, no telemetry — files never leave the PC.
+Offline Windows desktop app for image and PDF conversion, compression and merging. No web views, cloud services or telemetry.
+
+## PDF input in version 1.1.0
+- **Convert:** Add one or more PDFs. Choose JPG, PNG or WebP and 36–600 DPI (default 150). Each page becomes a separate file such as `report_page_001.png`. Large pages may need a lower DPI. Cancel keeps completed pages.
+- **Compress to target size:** The KB limit applies to each whole PDF. The app compresses streams and tries lower quality and resolution for supported embedded images, preserving the text layer and links. It saves `report_compressed.pdf` only when the target is met and the result is smaller. Hover over a row to see why a file was skipped or why a target was unreachable.
+- **Merge to PDF:** Mix PDFs and images. Each PDF contributes all its pages at its position in the list. Reorder files before processing. The quality slider applies to standalone images.
+- **Resize** takes images only. Convert PDF pages to images first if needed.
+- Password prompts and signature preservation are unsupported. Keep the original signed document. Merging imports pages; document-level features such as bookmarks and interactive forms may not carry over.
 
 ## Stack
 - C#, .NET 10, WPF (built-in Fluent theme)
 - MVVM with CommunityToolkit.Mvvm
 - Magick.NET-Q8-AnyCPU for image processing
+- Windows.Data.Pdf for rendering and PDFsharp 6.2.4 for document editing
 - xUnit for tests
 - Processing logic lives in `src/CovertiArch.Core`, completely separate from the WPF UI (`src/CovertiArch.App`).
 
 ## Phase 5 — Windows x64 release
-Both packages in `artifacts/release` include .NET 10 and Magick.NET and work offline.
+Both packages in `artifacts/release` include .NET 10 and Magick.NET and work offline on Windows 10 build 19041 or newer (x64).
 
-- **Installer:** Run `CovertiArch-1.0.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
-- **Portable:** Extract `CovertiArch-1.0.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
+- **Installer:** Run `CovertiArch-1.1.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
+- **Portable:** Extract `CovertiArch-1.1.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
 - The packages are unsigned. Windows may display a publisher warning. Compare `Get-FileHash` results with the accompanying SHA256 text file to check for file corruption.
 
 ## Phase 4 — Images to PDF
-- Select **Images to PDF** in the left sidebar
+- Select **Merge to PDF** in the left sidebar
 - Reorder the file list with the **Move up / Move down** buttons or by dragging rows
 - Set the PDF file name (default `images.pdf`) and embedded image quality
 - One image per page in list order; each page uses the image's own dimensions (no cropping or forced page size)
@@ -40,7 +48,7 @@ Both packages in `artifacts/release` include .NET 10 and Magick.NET and work off
 - All Phase 1 guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background, error isolation)
 
 ## Phase 1 — App shell + Convert
-- Left sidebar: Convert, Compress to target size, Resize, Images to PDF
+- Left sidebar: Convert, Compress to target size, Resize, Merge to PDF
 - Center: drag-and-drop area and file list (name, size, dimensions, status, message)
 - Right: Convert settings (output JPG / PNG / WebP, quality sliders)
 - Bottom: output folder, progress bar, Process and Cancel buttons
@@ -59,7 +67,7 @@ With .NET 10 SDK installed:
 ```
 dotnet run --project src/CovertiArch.App/CovertiArch.App.csproj
 ```
-Or launch `src/CovertiArch.App/bin/Debug/net10.0-windows/CovertiArch.App.exe` after building with `dotnet build CovertiArch.slnx`.
+Or launch `src/CovertiArch.App/bin/Debug/net10.0-windows10.0.19041.0/CovertiArch.App.exe` after building with `dotnet build CovertiArch.slnx`.
 
 Run tests:
 ```

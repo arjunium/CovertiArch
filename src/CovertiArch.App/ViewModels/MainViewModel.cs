@@ -70,7 +70,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string selectedOutputFormat = "JPG";
     [ObservableProperty] private int jpgQuality = 90;
     [ObservableProperty] private int webpQuality = 90;
-    [ObservableProperty] private int compressMaxSizeKb = 100;
+    [ObservableProperty] private string pdfDpi = "150";
+    [ObservableProperty] private string compressMaxSizeKb = "100";
     [ObservableProperty] private string selectedResizeUnit = "Pixels";
     [ObservableProperty] private double resizeWidth = 800;
     [ObservableProperty] private double resizeHeight = 0;
@@ -98,10 +99,10 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel(IImageProcessor processor)
     {
         _batchProcessor = new BatchProcessor(processor);
-        Tools.Add(new ToolOption(ToolKind.Convert, "Convert", "JPG, PNG, WebP, HEIC in; JPG, PNG, WebP out"));
-        Tools.Add(new ToolOption(ToolKind.Compress, "Compress to target size", "Fit a max size in KB (JPG)"));
+        Tools.Add(new ToolOption(ToolKind.Convert, "Convert", "Images or PDF pages to JPG, PNG or WebP"));
+        Tools.Add(new ToolOption(ToolKind.Compress, "Compress to target size", "Set a KB limit per image or PDF"));
         Tools.Add(new ToolOption(ToolKind.Resize, "Resize", "Pixels, cm or inches, with DPI and aspect lock"));
-        Tools.Add(new ToolOption(ToolKind.ImagesToPdf, "Images to PDF", "Reorderable list, one image per page"));
+        Tools.Add(new ToolOption(ToolKind.ImagesToPdf, "Merge to PDF", "Combine images and PDFs in list order"));
         SelectedTool = Tools[0];
     }
 
@@ -123,7 +124,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SetCompressPreset(int kb)
     {
-        CompressMaxSizeKb = kb;
+        CompressMaxSizeKb = kb.ToString();
     }
 
     [RelayCommand]
@@ -169,9 +170,9 @@ public partial class MainViewModel : ObservableObject
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Select images",
+            Title = "Select images and PDFs",
             Multiselect = true,
-            Filter = "Images|*.jpg;*.jpeg;*.png;*.webp;*.heic|All files|*.*"
+            Filter = "Images and PDFs|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.pdf|PDF documents|*.pdf|All files|*.*"
         };
         if (dialog.ShowDialog() == true)
         {
@@ -197,6 +198,7 @@ public partial class MainViewModel : ObservableObject
 
     public void AddPaths(IEnumerable<string> paths)
     {
+        if (IsBusy) return;
         foreach (var path in paths)
         {
             if (Directory.Exists(path))
@@ -250,7 +252,7 @@ public partial class MainViewModel : ObservableObject
         }
         if (Files.Count == 0)
         {
-            StatusText = "Add some images first.";
+            StatusText = "Add images or PDFs first.";
             return;
         }
         if (string.IsNullOrWhiteSpace(OutputFolder))
@@ -258,7 +260,15 @@ public partial class MainViewModel : ObservableObject
             StatusText = "Choose an output folder.";
             return;
         }
-        if (tool == ToolKind.Compress && CompressMaxSizeKb < 1)
+        int.TryParse(PdfDpi, out int dpi);
+        if (tool == ToolKind.Convert && dpi is < 36 or > 600 &&
+            Files.Any(f => Path.GetExtension(f.FileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase)))
+        {
+            StatusText = "Enter a PDF resolution from 36 to 600 DPI.";
+            return;
+        }
+        int.TryParse(CompressMaxSizeKb, out int maxKb);
+        if (tool == ToolKind.Compress && maxKb < 1)
         {
             StatusText = "Enter a max size of at least 1 KB.";
             return;
@@ -295,9 +305,10 @@ public partial class MainViewModel : ObservableObject
                     _ => OutputImageFormat.Jpg
                 },
                 JpgQuality = JpgQuality,
+                PdfDpi = dpi,
                 WebPQuality = WebpQuality
             },
-            Compress = new CompressSettings { MaxSizeKb = CompressMaxSizeKb },
+            Compress = new CompressSettings { MaxSizeKb = maxKb },
             Resize = new ResizeSettings
             {
                 Unit = SelectedResizeUnit switch

@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:CovertiArch.App.ViewModels"
         mc:Ignorable="d"
-        Title="CovertiArch - Image Converter" Height="720" Width="1200" MinHeight="600" MinWidth="980"
+        Title="CovertiArch - Images and PDFs" Height="720" Width="1200" MinHeight="600" MinWidth="980"
         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
     <Window.DataContext>
         <vm:MainViewModel />
@@ -26,7 +26,7 @@
         <Border Grid.Row="0" Grid.Column="0" Padding="8" Margin="0,0,10,10" BorderThickness="1" BorderBrush="#33000000" CornerRadius="6">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="Tools" FontSize="18" FontWeight="SemiBold" Margin="4,0,0,8" />
-                <ListBox ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}" BorderThickness="0">
+                <ListBox ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="4">
@@ -51,16 +51,21 @@
                 <Border Grid.Row="0" Height="90" BorderBrush="#66007ACC" BorderThickness="2" CornerRadius="6" Background="#11007ACC" Margin="0,0,0,8"
                         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock Text="Drag and drop images here" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="JPG, PNG, WebP, HEIC — or click Add files" Opacity="0.8" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        <TextBlock Text="Drop images or PDFs here" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="JPG, PNG, WebP, HEIC, PDF — or click Add files" Opacity="0.8" HorizontalAlignment="Center" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Files}" AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                          SelectionMode="Single" x:Name="FilesGrid"
+                          SelectionMode="Single" x:Name="FilesGrid" CanUserSortColumns="False"
                           AllowDrop="True" PreviewMouseLeftButtonDown="FilesGrid_PreviewMouseLeftButtonDown"
                           PreviewMouseMove="FilesGrid_PreviewMouseMove" DragOver="FilesGrid_DragOver" Drop="FilesGrid_Drop">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="ToolTip" Value="{Binding Message}" />
+                        </Style>
+                    </DataGrid.RowStyle>
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Name" Binding="{Binding FileName}" Width="2*" />
                         <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="100" />
@@ -70,13 +75,13 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                <WrapPanel Grid.Row="2" Margin="0,8,0,0">
                     <Button Content="Add files..." Command="{Binding AddFilesCommand}" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Remove selected" Click="RemoveSelected_Click" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Move up" Command="{Binding MoveUpCommand}" CommandParameter="{Binding SelectedItem, ElementName=FilesGrid}" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Move down" Command="{Binding MoveDownCommand}" CommandParameter="{Binding SelectedItem, ElementName=FilesGrid}" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Clear list" Command="{Binding ClearListCommand}" Padding="12,6" />
-                </StackPanel>
+                </WrapPanel>
             </Grid>
         </Border>
 
@@ -139,6 +144,9 @@
                             </DockPanel>
                         </StackPanel>
 
+                        <TextBlock Text="PDF resolution (36–600 DPI)" Margin="0,4,0,4" />
+                        <TextBox Text="{Binding PdfDpi, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Each PDF page becomes a numbered image. Higher DPI produces larger images." TextWrapping="Wrap" Margin="0,6,0,8" />
                         <TextBlock Text="Notes" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock TextWrapping="Wrap" Opacity="0.8"
                                    Text="Original files are never modified. If an output name exists, a suffix is added. Transparent images converted to JPG use a white background. EXIF orientation is respected." />
@@ -180,7 +188,8 @@
                         </ItemsControl>
 
                         <TextBlock Text="Output format" Margin="0,0,0,4" />
-                        <TextBlock Text="JPG" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <TextBlock Text="Images → JPG   •   PDF → PDF" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <TextBlock TextWrapping="Wrap" Text="The limit applies to each whole PDF. Text and links stay intact. If the file already fits or the limit cannot be met, no copy is saved. Hover over a row for details." />
 
                         <TextBlock Text="How it works" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock TextWrapping="Wrap" Opacity="0.8"
@@ -254,7 +263,7 @@
                         <TextBlock Text="PDF file name" Margin="0,0,0,4" />
                         <TextBox Text="{Binding PdfOutputFileName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" VerticalContentAlignment="Center" />
 
-                        <TextBlock Text="Image quality inside PDF" Margin="0,0,0,4" />
+                        <TextBlock Text="Quality for added images" Margin="0,0,0,4" />
                         <DockPanel Margin="0,0,0,10">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding PdfQuality}" Width="36" TextAlignment="Right" />
                             <Slider Minimum="1" Maximum="100" Value="{Binding PdfQuality}" TickFrequency="1" IsSnapToTickEnabled="True" />
@@ -262,7 +271,7 @@
 
                         <TextBlock Text="Page order" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock TextWrapping="Wrap" Opacity="0.8"
-                                   Text="One image per page, in the order shown in the file list. Use Move up / Move down or drag rows to reorder. Each page uses the image's own dimensions; unreadable images are skipped with an error and the rest still go into the PDF. If the PDF name exists, a suffix is added." />
+                                   Text="Each image adds one page. Each PDF adds all its pages in order. Drag rows or use Move up / Move down to arrange files. Unreadable files are skipped and marked with an error." />
                     </StackPanel>
 
                     <TextBlock Text="Global behavior" FontWeight="SemiBold" Margin="0,16,0,4" />

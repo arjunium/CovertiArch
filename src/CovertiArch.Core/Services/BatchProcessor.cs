@@ -78,15 +78,19 @@ public sealed class BatchProcessor
                 }
 
                 item.Status = FileWorkStatus.Processing;
+                item.OutputPath = null;
                 item.Message = "Processing...";
                 item.Progress = 0;
                 itemUpdated?.Invoke(item);
                 progress?.Report(new BatchItemUpdate { SourcePath = item.SourcePath, Status = FileWorkStatus.Processing, Progress = 0, Message = "Processing..." });
 
-                var itemProgress = progress == null ? null : new Progress<double>(p =>
+                int index = i;
+                var itemProgress = progress == null && overallProgress == null ? null : new Progress<double>(p =>
                 {
+                    if (item.Status != FileWorkStatus.Processing) return;
                     item.Progress = p * 100.0;
-                    progress.Report(new BatchItemUpdate { SourcePath = item.SourcePath, Status = FileWorkStatus.Processing, Progress = item.Progress });
+                    overallProgress?.Report((index + p) / items.Count * 100.0);
+                    progress?.Report(new BatchItemUpdate { SourcePath = item.SourcePath, Status = FileWorkStatus.Processing, Progress = item.Progress });
                     itemUpdated?.Invoke(item);
                 });
 
@@ -102,7 +106,10 @@ public sealed class BatchProcessor
                 {
                     item.Status = FileWorkStatus.Done;
                     item.OutputPath = result.OutputPath;
-                    item.Message = "Saved: " + Path.GetFileName(result.OutputPath!);
+                    item.Message = result.OutputCount == 0 ? "Already within target. Original kept." :
+                        result.OutputCount > 1
+                        ? $"Saved {result.OutputCount} pages, starting with {Path.GetFileName(result.OutputPath)}"
+                        : "Saved: " + Path.GetFileName(result.OutputPath!);
                     item.Progress = 100;
                     succeeded++;
                 }
@@ -168,6 +175,7 @@ public sealed class BatchProcessor
         foreach (var item in items)
         {
             item.Status = FileWorkStatus.Processing;
+            item.OutputPath = null;
             item.Message = "Adding to PDF...";
             item.Progress = 0;
             itemUpdated?.Invoke(item);
@@ -176,7 +184,7 @@ public sealed class BatchProcessor
         PdfResult result;
         try
         {
-            var pdfProgress = overallProgress == null ? null : new Progress<double>(p => overallProgress.Report(p));
+            var pdfProgress = overallProgress == null ? null : new Progress<double>(p => overallProgress.Report(p * 100));
             result = await _processor.CreatePdfAsync(
                 items.Select(i => i.SourcePath).ToList(),
                 options.OutputDirectory,

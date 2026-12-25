@@ -16,11 +16,12 @@ public sealed class MagickImageProcessor : IImageProcessor
 {
     public static readonly HashSet<string> SupportedInputExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".webp", ".heic"
+        ".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf"
     };
 
     public ImageInfo ReadInfo(string path)
     {
+        if (PdfFiles.IsPdf(path)) return new ImageInfo(new FileInfo(path).Length, 0, 0);
         using var image = new MagickImage(path);
         image.AutoOrient();
         return new ImageInfo(new FileInfo(path).Length, (int)image.Width, (int)image.Height);
@@ -28,6 +29,8 @@ public sealed class MagickImageProcessor : IImageProcessor
 
     public Task<ProcessResult> ConvertAsync(string sourcePath, string outputDirectory, ConvertSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null)
     {
+        if (PdfFiles.IsPdf(sourcePath))
+            return Task.Run(() => PdfFiles.RenderAsync(sourcePath, outputDirectory, settings, cancellationToken, progress));
         return Task.Run(() =>
         {
             try
@@ -97,6 +100,8 @@ public sealed class MagickImageProcessor : IImageProcessor
         CancellationToken cancellationToken,
         IProgress<double>? progress = null)
     {
+        if (PdfFiles.IsPdf(sourcePath))
+            return Task.Run(() => PdfFiles.Compress(sourcePath, outputDirectory, settings, cancellationToken, progress));
         return Task.Run(() =>
         {
             try
@@ -185,6 +190,8 @@ public sealed class MagickImageProcessor : IImageProcessor
         CancellationToken cancellationToken,
         IProgress<double>? progress = null)
     {
+        if (PdfFiles.IsPdf(sourcePath))
+            return Task.FromResult(ProcessResult.Fail("Use Convert to export PDF pages before resizing."));
         return Task.Run(() =>
         {
             try
@@ -269,33 +276,26 @@ public sealed class MagickImageProcessor : IImageProcessor
                 cancellationToken.ThrowIfCancellationRequested();
                 Directory.CreateDirectory(outputDirectory);
 
-                using var collection = new MagickImageCollection();
+                using var document = new PdfSharp.Pdf.PdfDocument();
                 int total = Math.Max(1, sourcePaths.Count);
                 int processed = 0;
 
                 foreach (string path in sourcePaths)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    MagickImage? image = null;
+                    int before = document.PageCount;
                     try
                     {
-                        image = new MagickImage(path);
-                        image.AutoOrient();
-                        image.BackgroundColor = MagickColors.White;
-                        image.Alpha(AlphaAction.Remove);
-                        image.Format = MagickFormat.Jpeg;
-                        image.Quality = (uint)Math.Clamp(settings.Quality, 1, 100);
-                        collection.Add(image);
-                        image = null; // ownership transferred to the collection
+                        PdfFiles.Append(document, path, settings.Quality);
                     }
                     catch (OperationCanceledException)
                     {
-                        image?.Dispose();
                         throw;
                     }
                     catch (Exception ex)
                     {
-                        image?.Dispose();
+                        while (document.PageCount > before)
+                            document.Pages.RemoveAt(document.PageCount - 1);
                         skipped.Add(new SkippedImage(path, ex.Message));
                     }
 
@@ -303,9 +303,9 @@ public sealed class MagickImageProcessor : IImageProcessor
                     progress?.Report((double)processed / total * 0.9);
                 }
 
-                if (collection.Count == 0)
+                if (document.PageCount == 0)
                 {
-                    return PdfResult.Fail("No readable images to include in the PDF." +
+                    return PdfResult.Fail("No readable files to include in the PDF." +
                         (skipped.Count > 0 ? " First error: " + skipped[0].Error : ""), skipped);
                 }
 
@@ -316,7 +316,7 @@ public sealed class MagickImageProcessor : IImageProcessor
                 string outputPath = FileNameUtil.GetUniquePath(desired);
 
                 cancellationToken.ThrowIfCancellationRequested();
-                collection.Write(outputPath, MagickFormat.Pdf);
+                PdfFiles.Write(outputPath, stream => document.Save(stream, false), cancellationToken);
                 progress?.Report(1.0);
 
                 return PdfResult.Ok(outputPath, skipped);

@@ -8,6 +8,7 @@ AppVersion={#AppVersion}
 DefaultDirName={localappdata}\Programs\CovertiArch
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
+MinVersion=10.0.19041
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExe}

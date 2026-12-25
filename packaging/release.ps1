@@ -22,7 +22,9 @@ try {
     $assets = Get-Content 'src\CovertiArch.App\obj\project.assets.json' -Raw | ConvertFrom-Json
     $cache = $assets.project.restore.packagesPath
     $packs = $assets.project.frameworks.PSObject.Properties.Value.downloadDependencies
-    foreach ($id in 'magick.net-q8-anycpu','communitytoolkit.mvvm','microsoft.netcore.app.runtime.win-x64','microsoft.windowsdesktop.app.runtime.win-x64') {
+    Copy-Item "$PSScriptRoot\PDFsharp-LICENSE.txt" "$publish\notices"
+    foreach ($id in 'magick.net-q8-anycpu','communitytoolkit.mvvm','microsoft.netcore.app.runtime.win-x64','microsoft.windowsdesktop.app.runtime.win-x64',
+        'microsoft.extensions.logging.abstractions','microsoft.extensions.dependencyinjection.abstractions') {
         $folder = ($assets.libraries.PSObject.Properties | Where-Object Name -Like "$id/*").Value.path
         if (!$folder) {
             $range = ($packs | Where-Object name -EQ $id).version
