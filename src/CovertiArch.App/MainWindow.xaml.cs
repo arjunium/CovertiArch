@@ -18,6 +18,11 @@ public partial class MainWindow : Window
 
     private MainViewModel Vm => (MainViewModel)DataContext;
 
+    private void PickFiles(object sender, MouseButtonEventArgs e)
+    {
+        if (!Vm.IsBusy) Vm.AddFilesCommand.Execute(null);
+    }
+
     private void Window_DragOver(object sender, DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -30,6 +35,7 @@ public partial class MainWindow : Window
         {
             var paths = (string[])e.Data.GetData(DataFormats.FileDrop)!;
             Vm.AddPaths(paths);
+            e.Handled = true;
         }
     }
 

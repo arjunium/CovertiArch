@@ -51,6 +51,18 @@ public partial class ToolOption : ObservableObject
     public ToolKind Kind { get; }
     public string Name { get; }
     public string Description { get; }
+    public string Glyph => Kind switch
+    {
+        ToolKind.Convert => "\uE8AB", ToolKind.Compress => "\uE73F", ToolKind.Resize => "\uE799",
+        ToolKind.ImagesToPdf => "\uE8B3", ToolKind.SplitPdf => "\uE8C6", ToolKind.EditPdf => "\uE70F",
+        ToolKind.CropPdf => "\uE7A8", _ => "\uE8A5"
+    };
+    public string Accent => Kind switch
+    {
+        ToolKind.Convert => "#215DDD", ToolKind.Compress => "#8041C4", ToolKind.Resize => "#087E86",
+        ToolKind.ImagesToPdf => "#B42C53", ToolKind.SplitPdf => "#C44A24", ToolKind.EditPdf => "#235CCA",
+        ToolKind.CropPdf => "#7950BD", _ => "#067C53"
+    };
 }
 
 public partial class MainViewModel : ObservableObject
@@ -82,6 +94,9 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private int resizeQuality = 90;
     [ObservableProperty] private string pdfOutputFileName = "images.pdf";
     [ObservableProperty] private int pdfQuality = 90;
+    [ObservableProperty] private string splitRanges = "";
+    [ObservableProperty] private int engineIndex;
+    public string[] Engines { get; } = ["Automatic", "Microsoft Office", "LibreOffice"];
     [ObservableProperty] private double overallProgress;
     [ObservableProperty] private string statusText = "Ready.";
     [ObservableProperty] private bool isBusy;
@@ -93,7 +108,14 @@ public partial class MainViewModel : ObservableObject
     public bool IsCompressSettingsVisible => SelectedTool?.Kind == ToolKind.Compress;
     public bool IsResizeSettingsVisible => SelectedTool?.Kind == ToolKind.Resize;
     public bool IsPdfSettingsVisible => SelectedTool?.Kind == ToolKind.ImagesToPdf;
-    public bool IsToolComingLater => false;
+    public bool IsSplit => SelectedTool?.Kind == ToolKind.SplitPdf;
+    public bool IsEditor => SelectedTool?.Kind is ToolKind.EditPdf or ToolKind.CropPdf;
+    public bool IsOffice => SelectedTool?.Kind == ToolKind.OfficeToPdf;
+    public string ProcessLabel => IsEditor ? "Open editor" : "Process";
+    public string DropTitle => IsOffice ? "Drop Office documents here" :
+        IsEditor || IsSplit ? "Drop PDFs here" : SelectedTool?.Kind == ToolKind.Resize ? "Drop images here" : "Drop images or PDFs here";
+    public string FileHint => IsOffice ? "DOC, DOCX, XLS, XLSX, PPT, PPTX" :
+        IsEditor || IsSplit ? "PDF documents" : "JPG, PNG, WebP, HEIC" + (SelectedTool?.Kind == ToolKind.Resize ? "" : ", PDF");
 
     public MainViewModel() : this(new MagickImageProcessor()) { }
 
@@ -101,9 +123,13 @@ public partial class MainViewModel : ObservableObject
     {
         _batchProcessor = new BatchProcessor(processor);
         Tools.Add(new ToolOption(ToolKind.Convert, "Convert", "Images or PDF pages to JPG, PNG or WebP"));
-        Tools.Add(new ToolOption(ToolKind.Compress, "Compress to target size", "Set a KB limit per image or PDF"));
+        Tools.Add(new ToolOption(ToolKind.Compress, "Compress", "Set a KB limit per image or PDF"));
         Tools.Add(new ToolOption(ToolKind.Resize, "Resize", "Pixels, cm or inches, with DPI and aspect lock"));
         Tools.Add(new ToolOption(ToolKind.ImagesToPdf, "Merge to PDF", "Combine images and PDFs in list order"));
+        Tools.Add(new ToolOption(ToolKind.SplitPdf, "Split PDF", "Extract ranges or save each page as a PDF"));
+        Tools.Add(new ToolOption(ToolKind.EditPdf, "Edit PDF", "Arrange pages, edit text and annotate"));
+        Tools.Add(new ToolOption(ToolKind.CropPdf, "Crop PDF", "Trim one page or apply a crop to all pages"));
+        Tools.Add(new ToolOption(ToolKind.OfficeToPdf, "Office to PDF", "Convert Word, Excel and PowerPoint files"));
         SelectedTool = Tools[0];
     }
 
@@ -119,7 +145,8 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsCompressSettingsVisible));
         OnPropertyChanged(nameof(IsResizeSettingsVisible));
         OnPropertyChanged(nameof(IsPdfSettingsVisible));
-        OnPropertyChanged(nameof(IsToolComingLater));
+        foreach (var property in new[] { nameof(IsSplit), nameof(IsEditor), nameof(IsOffice), nameof(ProcessLabel), nameof(DropTitle), nameof(FileHint) })
+            OnPropertyChanged(property);
     }
 
     [RelayCommand]
@@ -171,9 +198,11 @@ public partial class MainViewModel : ObservableObject
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Select images and PDFs",
+            Title = "Select files",
             Multiselect = true,
-            Filter = "Images and PDFs|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.pdf|PDF documents|*.pdf|All files|*.*"
+            Filter = IsOffice ? "Office documents|*.doc;*.docx;*.xls;*.xlsx;*.ppt;*.pptx" :
+                IsEditor || IsSplit ? "PDF documents|*.pdf" :
+                "Images and PDFs|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.pdf|PDF documents|*.pdf|All files|*.*"
         };
         if (dialog.ShowDialog() == true)
         {
@@ -204,8 +233,9 @@ public partial class MainViewModel : ObservableObject
         {
             if (Directory.Exists(path))
             {
-                var files = Directory.EnumerateFiles(path)
-                    .Where(f => MagickImageProcessor.SupportedInputExtensions.Contains(Path.GetExtension(f)));
+                var files = Directory.EnumerateFiles(path).Where(f => IsOffice ? OfficePdf.Supports(f) :
+                    IsEditor || IsSplit ? Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase) :
+                    MagickImageProcessor.SupportedInputExtensions.Contains(Path.GetExtension(f)));
                 foreach (var f in files) AddSingleFile(f);
             }
             else
@@ -220,13 +250,13 @@ public partial class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(path)) return;
         if (!File.Exists(path)) return;
         string ext = Path.GetExtension(path);
-        if (!MagickImageProcessor.SupportedInputExtensions.Contains(ext)) return;
+        if (!MagickImageProcessor.SupportedInputExtensions.Contains(ext) && !OfficePdf.Supports(path)) return;
         if (Files.Any(f => string.Equals(f.Model.SourcePath, path, StringComparison.OrdinalIgnoreCase))) return;
 
         var model = new FileItem { SourcePath = path, Status = FileWorkStatus.Pending };
         try
         {
-            var info = _batchProcessor.ReadInfo(path);
+            var info = OfficePdf.Supports(path) ? new ImageInfo(new FileInfo(path).Length, 0, 0) : _batchProcessor.ReadInfo(path);
             model.SizeBytes = info.SizeBytes;
             model.Width = info.Width;
             model.Height = info.Height;
@@ -246,14 +276,10 @@ public partial class MainViewModel : ObservableObject
     {
         if (IsBusy) return;
         var tool = SelectedTool?.Kind;
-        if (tool != ToolKind.Convert && tool != ToolKind.Compress && tool != ToolKind.Resize && tool != ToolKind.ImagesToPdf)
-        {
-            StatusText = "This tool is not implemented yet (coming in a later phase).";
-            return;
-        }
+        if (tool == null) return;
         if (Files.Count == 0)
         {
-            StatusText = "Add images or PDFs first.";
+            StatusText = "Add files first.";
             return;
         }
         if (string.IsNullOrWhiteSpace(OutputFolder))
@@ -293,10 +319,24 @@ public partial class MainViewModel : ObservableObject
         OverallProgress = 0;
         StatusText = "Processing...";
 
+        string folder = OutputFolder;
         var options = new BatchOptions
         {
             Tool = tool.Value,
-            OutputDirectory = OutputFolder,
+            OutputDirectory = folder,
+            SplitRanges = SplitRanges,
+            OfficeEngine = (OfficeEngine)EngineIndex,
+            EditDocument = async (source, token) =>
+            {
+                var editor = await Task.Run(() => new PdfEditor(source), token);
+                token.ThrowIfCancellationRequested();
+                bool crop = tool == ToolKind.CropPdf;
+                string name = Path.GetFileNameWithoutExtension(source) + (crop ? "_cropped.pdf" : "_edited.pdf");
+                var model = new EditorViewModel(editor, Path.Combine(folder, name), token);
+                var window = new EditorWindow(model, crop) { Owner = Application.Current.MainWindow, Title = Path.GetFileName(source) };
+                window.ShowDialog();
+                return model.Result ?? ProcessResult.Fail("Skipped without saving.");
+            },
             Convert = new ConvertSettings
             {
                 Format = SelectedOutputFormat switch
@@ -367,7 +407,7 @@ public partial class MainViewModel : ObservableObject
                 overall);
             StatusText = outcome.Canceled
                 ? $"Canceled. {outcome.Succeeded} succeeded, {outcome.Failed} failed."
-                : $"Finished. {outcome.Succeeded} succeeded, {outcome.Failed} failed. Output: {OutputFolder}";
+                : $"Finished. {outcome.Succeeded} succeeded, {outcome.Failed} failed. Output: {folder}";
         }
         finally
         {

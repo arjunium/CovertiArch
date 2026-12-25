@@ -10,6 +10,9 @@ public sealed class BatchOptions
     public CompressSettings Compress { get; set; } = new();
     public ResizeSettings Resize { get; set; } = new();
     public PdfSettings Pdf { get; set; } = new();
+    public string SplitRanges { get; set; } = "";
+    public OfficeEngine OfficeEngine { get; set; }
+    public Func<string, CancellationToken, Task<ProcessResult>>? EditDocument { get; set; }
 }
 
 public sealed class BatchItemUpdate
@@ -96,6 +99,10 @@ public sealed class BatchProcessor
 
                 ProcessResult result = options.Tool switch
                 {
+                    ToolKind.OfficeToPdf => await OfficePdf.ConvertAsync(item.SourcePath, options.OutputDirectory, options.OfficeEngine, cancellationToken),
+                    _ when OfficePdf.Supports(item.SourcePath) => ProcessResult.Fail("Choose Office to PDF for this document."),
+                    ToolKind.SplitPdf => await Task.Run(() => PdfEditor.Split(item.SourcePath, options.OutputDirectory, options.SplitRanges, cancellationToken, itemProgress), cancellationToken),
+                    ToolKind.EditPdf or ToolKind.CropPdf when options.EditDocument != null => await options.EditDocument(item.SourcePath, cancellationToken),
                     ToolKind.Convert => await _processor.ConvertAsync(item.SourcePath, options.OutputDirectory, options.Convert, cancellationToken, itemProgress),
                     ToolKind.Compress => await _processor.CompressToTargetSizeAsync(item.SourcePath, options.OutputDirectory, options.Compress, cancellationToken, itemProgress),
                     ToolKind.Resize => await _processor.ResizeAsync(item.SourcePath, options.OutputDirectory, options.Resize, cancellationToken, itemProgress),
@@ -109,7 +116,7 @@ public sealed class BatchProcessor
                     item.Message = result.OutputCount == 0 ? "Already within target. Original kept." :
                         result.ImageOnlyPdf ? "Image-only PDF: " + Path.GetFileName(result.OutputPath) :
                         result.OutputCount > 1
-                        ? $"Saved {result.OutputCount} pages, starting with {Path.GetFileName(result.OutputPath)}"
+                        ? $"Saved {result.OutputCount} files, starting with {Path.GetFileName(result.OutputPath)}"
                         : "Saved: " + Path.GetFileName(result.OutputPath!);
                     item.Progress = 100;
                     succeeded++;

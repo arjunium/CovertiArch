@@ -5,7 +5,11 @@ public enum ToolKind
     Convert,
     Compress,
     Resize,
-    ImagesToPdf
+    ImagesToPdf,
+    SplitPdf,
+    EditPdf,
+    CropPdf,
+    OfficeToPdf
 }
 
 public enum OutputImageFormat

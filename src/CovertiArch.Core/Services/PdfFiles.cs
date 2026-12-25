@@ -31,6 +31,7 @@ internal static class PdfFiles
 
     public static void Append(PdfDocument output, string path, int quality)
     {
+        if (OfficePdf.Supports(path)) throw new InvalidDataException("Convert Office files to PDF before merging.");
         if (IsPdf(path))
         {
             using var input = PdfReader.Open(path, PdfDocumentOpenMode.Import);

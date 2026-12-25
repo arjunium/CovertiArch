@@ -1,10 +1,20 @@
 ﻿# CovertiArch
 
-Offline Windows desktop app for image and PDF conversion, compression and merging. No web views, cloud services or telemetry.
+Windows desktop app for editing and converting images, PDFs and Office files. CovertiArch processes documents locally without web views, cloud services or telemetry.
+
+## Document tools in 1.3.0
+
+- **Split PDF**: leave ranges blank to save every page separately. Enter `1-3, 5, 7-9` to export three PDFs per input. Invalid ranges are rejected before writing that file. Cancel keeps completed parts.
+- **Edit PDF**: add PDFs, choose an output folder and select **Open editor**. Review each document in turn. Move, rotate, delete or duplicate pages. Place text with a click, draw with the pen, drag to highlight, or drag a rectangle and choose an image (including a signature image). Use **Undo** or Ctrl+Z, zoom to inspect changes and **Save copy**. Added marks become page content.
+- **Replace existing text** changes matching basic Latin text runs on the current page. Matching is case sensitive. Custom fonts, text split between runs, outlined text and scans may not be editable. Text does not reflow. Check the preview for overlap and missing glyphs. This feature does not perform OCR.
+- **Crop PDF** opens the same editor with Crop selected. Draw a rectangle around what to keep. Check **Crop all pages** first to reuse the same relative area across the document. Cropping hides margins and is **not secure redaction**. Editing or splitting can remove signatures, bookmarks and interactive features.
+- **Office to PDF**: add `.doc`, `.docx`, `.xls`, `.xlsx`, `.ppt` or `.pptx` files. Automatic tries the matching local Microsoft desktop app first, then LibreOffice. You can also choose an engine explicitly. Install LibreOffice in its standard Windows location or put its `program` directory on PATH. Neither suite is bundled. Formatting depends on the engine and installed fonts.
+
+Use trusted Office documents only. External applications have their own privacy settings, policies and handling of linked content. Close other copies before converting. Office dialogs may need attention and cancel takes effect after an active Office call returns. The optional `packaging/office-smoke.ps1` developer test creates DOCX, XLSX and PPTX samples using installed Office, then converts and reads them back. Use `-Engine LibreOffice` to test that engine.
 
 ## PDF input and compression in version 1.2.0
 - **Convert:** Add one or more PDFs. Choose JPG, PNG or WebP and 36–600 DPI (default 150). Each page becomes a separate file such as `report_page_001.png`. Large pages may need a lower DPI. Cancel keeps completed pages.
-- **Compress to target size:** The KB limit applies to each whole PDF. The app first compresses streams and embedded images while keeping text and links. If that fails to fit, **Allow image-only PDF if needed** (on by default) lets the app render all pages at progressively lower quality and resolution, including grayscale for very small targets. Image-only copies lose search, text selection, links and interactive forms. Very small copies may be unreadable. Uncheck this option to require text preservation.
+- **Compress:** The KB limit applies to each whole PDF. The app first compresses streams and embedded images while keeping text and links. If that fails to fit, **Allow image-only PDF if needed** (on by default) lets the app render all pages at progressively lower quality and resolution, including grayscale for very small targets. Image-only copies lose search, text selection, links and interactive forms. Very small copies may be unreadable. Uncheck this option to require text preservation.
 - The app saves `report_compressed.pdf` only when the entire output fits and the result is smaller. Some targets cannot hold all pages even at minimum quality. Hover over a row for the result or smallest size found. Originals are untouched.
 - **Merge to PDF:** Mix PDFs and images. Each PDF contributes all its pages at its position in the list. Reorder files before processing. The quality slider applies to standalone images.
 - **Resize** takes images only. Convert PDF pages to images first if needed.
@@ -21,8 +31,8 @@ Offline Windows desktop app for image and PDF conversion, compression and mergin
 ## Phase 5 — Windows x64 release
 Both packages in `artifacts/release` include .NET 10 and Magick.NET and work offline on Windows 10 build 19041 or newer (x64).
 
-- **Installer:** Run `CovertiArch-1.2.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
-- **Portable:** Extract `CovertiArch-1.2.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
+- **Installer:** Run `CovertiArch-1.3.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
+- **Portable:** Extract `CovertiArch-1.3.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
 - The packages are unsigned. Windows may display a publisher warning. Compare `Get-FileHash` results with the accompanying SHA256 text file to check for file corruption.
 
 ## Phase 4 — Images to PDF
@@ -42,14 +52,14 @@ Both packages in `artifacts/release` include .NET 10 and Magick.NET and work off
 - All previous guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background for JPG, error isolation)
 
 ## Phase 2 — Compress to target size
-- Select **Compress to target size** in the left sidebar
+- Select **Compress** in the left sidebar
 - Enter a max size in KB (1 KB = 1024 bytes) or click presets **20 / 50 / 100 / 200 KB**
 - Output is always JPG; quality is binary-searched for the highest value that fits without going below quality 40
 - If quality 40 still does not fit, dimensions are reduced step by step (85% per step, preserving aspect ratio) until the target fits
 - All Phase 1 guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background, error isolation)
 
 ## Phase 1 — App shell + Convert
-- Left sidebar: Convert, Compress to target size, Resize, Merge to PDF
+- Left sidebar: Convert, Compress, Resize, Merge to PDF, Split PDF, Edit PDF, Crop PDF and Office to PDF
 - Center: drag-and-drop area and file list (name, size, dimensions, status, message)
 - Right: Convert settings (output JPG / PNG / WebP, quality sliders)
 - Bottom: output folder, progress bar, Process and Cancel buttons

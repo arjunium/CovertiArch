@@ -163,7 +163,7 @@ public sealed class PdfInputTests : IDisposable
         Assert.Equal(1, outcome.Failed);
         Assert.Equal(2, outcome.Succeeded);
         Assert.Contains("PDF", items[0].Message);
-        Assert.Contains("2 pages", items[1].Message);
+        Assert.Contains("2 files", items[1].Message);
         Assert.True(File.Exists(items[2].OutputPath));
     }
 

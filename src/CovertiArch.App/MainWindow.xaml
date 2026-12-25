@@ -5,33 +5,69 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:CovertiArch.App.ViewModels"
         mc:Ignorable="d"
-        Title="CovertiArch - Images and PDFs" Height="720" Width="1200" MinHeight="600" MinWidth="980"
+        Title="CovertiArch" Icon="Assets/app.ico" Height="780" Width="1280" MinHeight="630" MinWidth="1020"
+        Background="#F2F5FA" Foreground="#17233D" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen"
         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
     <Window.DataContext>
         <vm:MainViewModel />
     </Window.DataContext>
 
-    <Grid Margin="12">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible"/>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="BorderBrush" Value="#E0E6EF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="18"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="212" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="320" />
         </Grid.ColumnDefinitions>
 
         <!-- Left: tools -->
-        <Border Grid.Row="0" Grid.Column="0" Padding="8" Margin="0,0,10,10" BorderThickness="1" BorderBrush="#33000000" CornerRadius="6">
+        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Padding="10,18" Margin="0,0,12,12">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Tools" FontSize="18" FontWeight="SemiBold" Margin="4,0,0,8" />
-                <ListBox ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,12">
+                    <Image Source="Assets/mark.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="CovertiArch" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Text="TOOLS" FontWeight="SemiBold" Foreground="#63718A" FontSize="11" Margin="12,0,0,8" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,6,0,0">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#087C65" VerticalAlignment="Center"/>
+                    <TextBlock Text="Local processing" FontSize="12" Foreground="#53627A" Margin="7,0,0,0"/>
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,1"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Tile" Background="Transparent" CornerRadius="8" Padding="12,9"><ContentPresenter/></Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#F2F6FC"/></Trigger>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="#E6EFFF"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Margin="4">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Description}" FontSize="11" Opacity="0.75" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{Binding Accent}" Text="{Binding Glyph}" Width="30" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#243453" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -40,7 +76,7 @@
         </Border>
 
         <!-- Center: drop + file list -->
-        <Border Grid.Row="0" Grid.Column="1" Padding="8" Margin="0,0,10,10" BorderThickness="1" BorderBrush="#33000000" CornerRadius="6">
+        <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,12,12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -48,36 +84,73 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Height="90" BorderBrush="#66007ACC" BorderThickness="2" CornerRadius="6" Background="#11007ACC" Margin="0,0,0,8"
+                <StackPanel Grid.Row="0">
+                <TextBlock Text="{Binding SelectedTool.Name}" FontSize="26" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding SelectedTool.Description}" TextWrapping="Wrap" Foreground="#53627A" Margin="0,3,0,16"/>
+                <Border Height="126" BorderBrush="#BDD2FC" BorderThickness="1" CornerRadius="12" Background="#F1F6FF" Margin="0,0,0,16"
+                        Cursor="Hand" MouseLeftButtonUp="PickFiles"
                         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock Text="Drop images or PDFs here" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="JPG, PNG, WebP, HEIC, PDF — or click Add files" Opacity="0.8" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="#2459CA" HorizontalAlignment="Center" FontSize="25" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding DropTitle}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding FileHint}" Foreground="#53627A" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="12"/>
                     </StackPanel>
                 </Border>
+                <DockPanel Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Right" Content="+  Add files" Command="{Binding AddFilesCommand}" Foreground="#2459CA" Padding="12,5"/>
+                    <TextBlock Text="{Binding Files.Count, StringFormat=Files  ·  {0}}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                </StackPanel>
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Files}" AutoGenerateColumns="False" IsReadOnly="True"
-                          CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E9EEF6"
+                          RowHeight="42" ColumnHeaderHeight="34" BorderThickness="0" Background="White"
                           SelectionMode="Single" x:Name="FilesGrid" CanUserSortColumns="False"
                           AllowDrop="True" PreviewMouseLeftButtonDown="FilesGrid_PreviewMouseLeftButtonDown"
                           PreviewMouseMove="FilesGrid_PreviewMouseMove" DragOver="FilesGrid_DragOver" Drop="FilesGrid_Drop">
+                    <DataGrid.Resources>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#F3F6FB"/>
+                            <Setter Property="Foreground" Value="#52627A"/>
+                            <Setter Property="Padding" Value="8,4"/>
+                            <Setter Property="FontSize" Value="12"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                        </Style>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="DataGridCell">
+                                        <Border Background="{TemplateBinding Background}" Padding="8,0">
+                                            <ContentPresenter VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#E4EEFF"/>
+                                    <Setter Property="Foreground" Value="#163E87"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.Resources>
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
                             <Setter Property="ToolTip" Value="{Binding Message}" />
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Name" Binding="{Binding FileName}" Width="2*" />
-                        <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="100" />
-                        <DataGridTextColumn Header="Dimensions" Binding="{Binding DimensionsDisplay}" Width="110" />
-                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="110" />
-                        <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="3*" />
+                        <DataGridTextColumn Header="Name" Binding="{Binding FileName}" Width="2*" MinWidth="110" />
+                        <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="84" MinWidth="84" />
+                        <DataGridTextColumn Header="Dimensions" Binding="{Binding DimensionsDisplay}" Width="110" MinWidth="110" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="92" MinWidth="92" />
+                        <DataGridTextColumn Header="Details" Binding="{Binding Message}" Width="2*" MinWidth="110" />
                     </DataGrid.Columns>
                 </DataGrid>
 
                 <WrapPanel Grid.Row="2" Margin="0,8,0,0">
-                    <Button Content="Add files..." Command="{Binding AddFilesCommand}" Padding="12,6" Margin="0,0,8,0" />
-                    <Button Content="Remove selected" Click="RemoveSelected_Click" Padding="12,6" Margin="0,0,8,0" />
+                    <Button Content="Remove" Click="RemoveSelected_Click" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Move up" Command="{Binding MoveUpCommand}" CommandParameter="{Binding SelectedItem, ElementName=FilesGrid}" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Move down" Command="{Binding MoveDownCommand}" CommandParameter="{Binding SelectedItem, ElementName=FilesGrid}" Padding="12,6" Margin="0,0,8,0" />
                     <Button Content="Clear list" Command="{Binding ClearListCommand}" Padding="12,6" />
@@ -86,11 +159,27 @@
         </Border>
 
         <!-- Right: settings -->
-        <Border Grid.Row="0" Grid.Column="2" Padding="12" Margin="0,0,0,10" BorderThickness="1" BorderBrush="#33000000" CornerRadius="6">
+        <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,0,12">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
-                    <TextBlock Text="{Binding SelectedTool.Name}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,18" />
+                    <StackPanel Visibility="{Binding IsSplit, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Page ranges" Margin="0,0,0,6"/>
+                        <TextBox Text="{Binding SplitRanges, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,10" Text="Leave blank for one PDF per page. Enter 1-3, 5, 7-9 to create three PDFs. Ranges apply to each file."/>
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsEditor, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Interactive preview" FontWeight="SemiBold"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Add PDFs and choose Open editor. Review each file in turn, then save a copy or skip it."/>
+                        <TextBlock TextWrapping="Wrap" Text="Reorder, rotate, duplicate or delete pages. Crop by dragging a rectangle. Add text, images, pen marks and highlights."/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,10" Text="Replace supports simple text runs. Scans and custom font encodings may not be editable. Cropping does not permanently remove hidden content."/>
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsOffice, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Conversion app" Margin="0,0,0,6"/>
+                        <ComboBox ItemsSource="{Binding Engines}" SelectedIndex="{Binding EngineIndex}"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,10" Text="Automatic uses the matching Microsoft Office app, then tries LibreOffice. At least one must be installed locally."/>
+                        <TextBlock TextWrapping="Wrap" Text="Each document becomes a separate PDF. Use trusted documents only. Close open copies first. Office may ask for input before conversion can finish."/>
+                    </StackPanel>
 
                     <!-- Convert settings -->
                     <StackPanel>
@@ -276,15 +365,15 @@
                                    Text="Each image adds one page. Each PDF adds all its pages in order. Drag rows or use Move up / Move down to arrange files. Unreadable files are skipped and marked with an error." />
                     </StackPanel>
 
-                    <TextBlock Text="Global behavior" FontWeight="SemiBold" Margin="0,16,0,4" />
-                    <TextBlock TextWrapping="Wrap" Opacity="0.8"
-                               Text="Original files are never modified. If an output name exists, a suffix is added. EXIF orientation is respected; transparent JPG output uses a white background." />
+                    <Border Background="#F2F6FC" CornerRadius="8" Margin="0,18,0,0" Padding="12">
+                        <TextBlock TextWrapping="Wrap" Foreground="#485C78" FontSize="13" Text="Originals stay unchanged. Existing names get a numbered suffix."/>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Border>
 
         <!-- Bottom: output/progress/actions -->
-        <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Padding="10" BorderThickness="1" BorderBrush="#33000000" CornerRadius="6">
+        <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource Card}" Padding="18,14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -301,11 +390,13 @@
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Output folder:" VerticalAlignment="Center" Margin="0,0,8,8" />
                 <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding OutputFolder, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,8" VerticalContentAlignment="Center" />
                 <Button Grid.Row="0" Grid.Column="2" Content="Browse..." Command="{Binding BrowseOutputFolderCommand}" Padding="12,6" Margin="0,0,16,8" />
-                <Button Grid.Row="0" Grid.Column="3" Content="Process" Command="{Binding ProcessCommand}" Padding="18,6" Margin="0,0,8,8" MinWidth="100" />
+                <Button Grid.Row="0" Grid.Column="3" Content="{Binding ProcessLabel}" Background="#2459CA" Foreground="White" FontWeight="SemiBold" Command="{Binding ProcessCommand}" Padding="18,6" Margin="0,0,8,8" MinWidth="120" />
                 <Button Grid.Row="0" Grid.Column="4" Content="Cancel" Command="{Binding CancelCommand}" Padding="18,6" Margin="0,0,0,8" MinWidth="100" />
 
-                <ProgressBar Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Height="18" Minimum="0" Maximum="100" Value="{Binding OverallProgress}" Margin="0,0,16,0" />
-                <TextBlock Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2" Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <DockPanel Grid.Row="1" Grid.ColumnSpan="5">
+                    <ProgressBar DockPanel.Dock="Right" Width="228" Height="6" Minimum="0" Maximum="100" Value="{Binding OverallProgress}" />
+                    <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}" Foreground="#52627A" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
             </Grid>
         </Border>
     </Grid>
