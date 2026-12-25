@@ -7,6 +7,7 @@ public interface IImageProcessor
 {
     ImageInfo ReadInfo(string path);
     Task<ProcessResult> ConvertAsync(string sourcePath, string outputDirectory, ConvertSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
+    Task<ProcessResult> CompressToTargetSizeAsync(string sourcePath, string outputDirectory, CompressSettings settings, CancellationToken cancellationToken, IProgress<double>? progress = null);
 }
 
 public sealed class MagickImageProcessor : IImageProcessor
@@ -75,6 +76,94 @@ public sealed class MagickImageProcessor : IImageProcessor
                 progress?.Report(1.0);
 
                 return ProcessResult.Ok(outputPath);
+            }
+            catch (OperationCanceledException)
+            {
+                return ProcessResult.Fail("Canceled.");
+            }
+            catch (Exception ex)
+            {
+                return ProcessResult.Fail(ex.Message);
+            }
+        }, cancellationToken);
+    }
+
+    public Task<ProcessResult> CompressToTargetSizeAsync(
+        string sourcePath,
+        string outputDirectory,
+        CompressSettings settings,
+        CancellationToken cancellationToken,
+        IProgress<double>? progress = null)
+    {
+        return Task.Run(() =>
+        {
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                Directory.CreateDirectory(outputDirectory);
+
+                int minQuality = Math.Clamp(settings.MinimumQuality, 1, 100);
+                long maxBytes = settings.MaxBytes;
+                double scaleStep = Math.Clamp(settings.ScaleStep, 0.1, 0.99);
+
+                progress?.Report(0.05);
+                using var image = new MagickImage(sourcePath);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                image.AutoOrient();
+                image.BackgroundColor = MagickColors.White;
+                image.Alpha(AlphaAction.Remove);
+                image.Format = MagickFormat.Jpeg;
+                image.Strip(); // remove metadata/profiles to maximize size budget for pixels
+
+                byte[] Encode(int q)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    image.Quality = (uint)q;
+                    using var ms = new MemoryStream();
+                    image.Write(ms);
+                    return ms.ToArray();
+                }
+
+                int step = 0;
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    progress?.Report(Math.Min(0.9, 0.1 + step * 0.1));
+
+                    byte[] minBytes = Encode(minQuality);
+                    if (minBytes.Length <= maxBytes)
+                    {
+                        var (bestBytes, quality) = TargetSizeOptimizer.FindHighestFittingQuality(
+                            minBytes, minQuality, maxBytes, Encode);
+
+                        string baseName = FileNameUtil.SanitizeFileName(Path.GetFileNameWithoutExtension(sourcePath));
+                        string desired = Path.Combine(outputDirectory, baseName + ".jpg");
+                        string outputPath = FileNameUtil.GetUniquePath(desired);
+                        File.WriteAllBytes(outputPath, bestBytes);
+                        progress?.Report(1.0);
+                        return ProcessResult.Ok(outputPath);
+                    }
+
+                    // Quality would have to drop below the floor: reduce dimensions step by step.
+                    uint curW = image.Width;
+                    uint curH = image.Height;
+                    uint newW = Math.Max(1, (uint)Math.Round(curW * scaleStep));
+                    uint newH = Math.Max(1, (uint)Math.Round(curH * scaleStep));
+                    if (newW == curW && newH == curH)
+                    {
+                        newW = Math.Max(1, curW - 1);
+                        newH = Math.Max(1, curH - 1);
+                    }
+
+                    if (curW == 1 && curH == 1)
+                    {
+                        return ProcessResult.Fail($"Cannot fit into {settings.MaxSizeKb} KB even at 1x1 with quality {minQuality}.");
+                    }
+
+                    image.Resize(new MagickGeometry(newW, newH) { IgnoreAspectRatio = true });
+                    step++;
+                }
             }
             catch (OperationCanceledException)
             {

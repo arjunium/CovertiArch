@@ -61,12 +61,14 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<ToolOption> Tools { get; } = new();
     public ObservableCollection<FileItemViewModel> Files { get; } = new();
     public ObservableCollection<string> OutputFormats { get; } = new(new[] { "JPG", "PNG", "WebP" });
+    public IReadOnlyList<int> CompressPresets { get; } = CompressSettings.Presets;
 
     [ObservableProperty] private ToolOption? selectedTool;
     [ObservableProperty] private string outputFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "CovertiArch Output");
     [ObservableProperty] private string selectedOutputFormat = "JPG";
     [ObservableProperty] private int jpgQuality = 90;
     [ObservableProperty] private int webpQuality = 90;
+    [ObservableProperty] private int compressMaxSizeKb = 100;
     [ObservableProperty] private double overallProgress;
     [ObservableProperty] private string statusText = "Ready.";
     [ObservableProperty] private bool isBusy;
@@ -74,14 +76,17 @@ public partial class MainViewModel : ObservableObject
 
     public bool IsJpgOptionsVisible => SelectedOutputFormat == "JPG";
     public bool IsWebpOptionsVisible => SelectedOutputFormat == "WebP";
+    public bool IsConvertSettingsVisible => SelectedTool?.Kind == ToolKind.Convert;
+    public bool IsCompressSettingsVisible => SelectedTool?.Kind == ToolKind.Compress;
+    public bool IsToolComingLater => SelectedTool?.Kind == ToolKind.Resize || SelectedTool?.Kind == ToolKind.ImagesToPdf;
 
     public MainViewModel() : this(new MagickImageProcessor()) { }
 
     public MainViewModel(IImageProcessor processor)
     {
         _batchProcessor = new BatchProcessor(processor);
-        Tools.Add(new ToolOption(ToolKind.Convert, "Convert", "Convert images between formats"));
-        Tools.Add(new ToolOption(ToolKind.Compress, "Compress (coming next)", "Phase 2"));
+        Tools.Add(new ToolOption(ToolKind.Convert, "Convert", "JPG, PNG, WebP, HEIC in; JPG, PNG, WebP out"));
+        Tools.Add(new ToolOption(ToolKind.Compress, "Compress to target size", "Fit a max size in KB (JPG)"));
         Tools.Add(new ToolOption(ToolKind.Resize, "Resize (coming next)", "Phase 3"));
         Tools.Add(new ToolOption(ToolKind.ImagesToPdf, "Images to PDF (coming next)", "Phase 4"));
         SelectedTool = Tools[0];
@@ -91,6 +96,19 @@ public partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsJpgOptionsVisible));
         OnPropertyChanged(nameof(IsWebpOptionsVisible));
+    }
+
+    partial void OnSelectedToolChanged(ToolOption? value)
+    {
+        OnPropertyChanged(nameof(IsConvertSettingsVisible));
+        OnPropertyChanged(nameof(IsCompressSettingsVisible));
+        OnPropertyChanged(nameof(IsToolComingLater));
+    }
+
+    [RelayCommand]
+    private void SetCompressPreset(int kb)
+    {
+        CompressMaxSizeKb = kb;
     }
 
     [RelayCommand]
@@ -185,7 +203,8 @@ public partial class MainViewModel : ObservableObject
     private async Task ProcessAsync()
     {
         if (IsBusy) return;
-        if (SelectedTool?.Kind != ToolKind.Convert)
+        var tool = SelectedTool?.Kind;
+        if (tool != ToolKind.Convert && tool != ToolKind.Compress)
         {
             StatusText = "This tool is not implemented yet (coming in a later phase).";
             return;
@@ -200,6 +219,11 @@ public partial class MainViewModel : ObservableObject
             StatusText = "Choose an output folder.";
             return;
         }
+        if (tool == ToolKind.Compress && CompressMaxSizeKb < 1)
+        {
+            StatusText = "Enter a max size of at least 1 KB.";
+            return;
+        }
 
         IsBusy = true;
         CanCancel = true;
@@ -209,23 +233,22 @@ public partial class MainViewModel : ObservableObject
         OverallProgress = 0;
         StatusText = "Processing...";
 
-        var settings = new ConvertSettings
-        {
-            Format = SelectedOutputFormat switch
-            {
-                "PNG" => OutputImageFormat.Png,
-                "WebP" => OutputImageFormat.WebP,
-                _ => OutputImageFormat.Jpg
-            },
-            JpgQuality = JpgQuality,
-            WebPQuality = WebpQuality
-        };
-
         var options = new BatchOptions
         {
-            Tool = ToolKind.Convert,
+            Tool = tool.Value,
             OutputDirectory = OutputFolder,
-            Convert = settings
+            Convert = new ConvertSettings
+            {
+                Format = SelectedOutputFormat switch
+                {
+                    "PNG" => OutputImageFormat.Png,
+                    "WebP" => OutputImageFormat.WebP,
+                    _ => OutputImageFormat.Jpg
+                },
+                JpgQuality = JpgQuality,
+                WebPQuality = WebpQuality
+            },
+            Compress = new CompressSettings { MaxSizeKb = CompressMaxSizeKb }
         };
 
         var modelToVm = Files.ToDictionary(vm => vm.Model, vm => vm);

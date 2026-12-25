@@ -9,7 +9,14 @@ Offline Windows desktop app for image conversion and compression. No web views, 
 - xUnit for tests
 - Processing logic lives in `src/CovertiArch.Core`, completely separate from the WPF UI (`src/CovertiArch.App`).
 
-## Phase 1 — App shell + Convert (current)
+## Phase 2 — Compress to target size (current)
+- Select **Compress to target size** in the left sidebar
+- Enter a max size in KB (1 KB = 1024 bytes) or click presets **20 / 50 / 100 / 200 KB**
+- Output is always JPG; quality is binary-searched for the highest value that fits without going below quality 40
+- If quality 40 still does not fit, dimensions are reduced step by step (85% per step, preserving aspect ratio) until the target fits
+- All Phase 1 guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background, error isolation)
+
+## Phase 1 — App shell + Convert
 - Left sidebar: tool list (Convert active; other tools enabled in later phases)
 - Center: drag-and-drop area and file list (name, size, dimensions, status, message)
 - Right: Convert settings (output JPG / PNG / WebP, quality sliders)
@@ -37,7 +44,6 @@ dotnet test CovertiArch.slnx
 ```
 
 ## Upcoming phases
-2. Compress to target size (KB presets 20/50/100/200, JPG, quality search + dimension step-down)
 3. Resize (pixels / cm / inches, DPI, aspect ratio lock)
 4. Images to PDF (reorderable list, one image per page)
 5. Self-contained win-x64 publish and installer

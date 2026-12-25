@@ -80,53 +80,127 @@
         <Border Grid.Row="0" Grid.Column="2" Padding="12" Margin="0,0,0,10" BorderThickness="1" BorderBrush="#33000000" CornerRadius="6">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
-                    <TextBlock Text="Convert" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding SelectedTool.Name}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
 
-                    <TextBlock Text="Output format" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding OutputFormats}" SelectedItem="{Binding SelectedOutputFormat}" Margin="0,0,0,12" />
-
-                    <StackPanel Margin="0,0,0,12">
+                    <!-- Convert settings -->
+                    <StackPanel>
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsJpgOptionsVisible}" Value="True">
+                                    <DataTrigger Binding="{Binding IsConvertSettingsVisible}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <TextBlock Text="JPG quality" Margin="0,0,0,4" />
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding JpgQuality}" Width="36" TextAlignment="Right" />
-                            <Slider Minimum="1" Maximum="100" Value="{Binding JpgQuality}" TickFrequency="1" IsSnapToTickEnabled="True" />
-                        </DockPanel>
+
+                        <TextBlock Text="Output format" Margin="0,0,0,4" />
+                        <ComboBox ItemsSource="{Binding OutputFormats}" SelectedItem="{Binding SelectedOutputFormat}" Margin="0,0,0,12" />
+
+                        <StackPanel Margin="0,0,0,12">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsJpgOptionsVisible}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="JPG quality" Margin="0,0,0,4" />
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding JpgQuality}" Width="36" TextAlignment="Right" />
+                                <Slider Minimum="1" Maximum="100" Value="{Binding JpgQuality}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,0,12">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsWebpOptionsVisible}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="WebP quality" Margin="0,0,0,4" />
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding WebpQuality}" Width="36" TextAlignment="Right" />
+                                <Slider Minimum="1" Maximum="100" Value="{Binding WebpQuality}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <TextBlock Text="Notes" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock TextWrapping="Wrap" Opacity="0.8"
+                                   Text="Original files are never modified. If an output name exists, a suffix is added. Transparent images converted to JPG use a white background. EXIF orientation is respected." />
                     </StackPanel>
 
-                    <StackPanel Margin="0,0,0,12">
+                    <!-- Compress settings -->
+                    <StackPanel>
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsWebpOptionsVisible}" Value="True">
+                                    <DataTrigger Binding="{Binding IsCompressSettingsVisible}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <TextBlock Text="WebP quality" Margin="0,0,0,4" />
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding WebpQuality}" Width="36" TextAlignment="Right" />
-                            <Slider Minimum="1" Maximum="100" Value="{Binding WebpQuality}" TickFrequency="1" IsSnapToTickEnabled="True" />
+
+                        <TextBlock Text="Max size (1 KB = 1024 bytes)" Margin="0,0,0,4" />
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Text="KB" VerticalAlignment="Center" Margin="6,0,0,0" />
+                            <TextBox Text="{Binding CompressMaxSizeKb, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
                         </DockPanel>
+
+                        <TextBlock Text="Presets" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding CompressPresets}" Margin="0,0,0,12">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding}" ContentStringFormat="{}{0} KB" Margin="0,0,6,6" Padding="10,4"
+                                            Command="{Binding DataContext.SetCompressPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Output format" Margin="0,0,0,4" />
+                        <TextBlock Text="JPG" FontWeight="SemiBold" Margin="0,0,0,12" />
+
+                        <TextBlock Text="How it works" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock TextWrapping="Wrap" Opacity="0.8"
+                                   Text="Finds the highest JPG quality that fits under the target size (never below quality 40). If quality 40 still does not fit, dimensions are reduced step by step until it does." />
                     </StackPanel>
 
-                    <TextBlock Text="Notes" FontWeight="SemiBold" Margin="0,8,0,4" />
+                    <!-- Coming later -->
+                    <TextBlock TextWrapping="Wrap" Opacity="0.8">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsToolComingLater}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                        This tool will be enabled in an upcoming phase.
+                    </TextBlock>
+
+                    <TextBlock Text="Global behavior" FontWeight="SemiBold" Margin="0,16,0,4" />
                     <TextBlock TextWrapping="Wrap" Opacity="0.8"
-                               Text="Original files are never modified. If an output name exists, a suffix is added. Transparent images converted to JPG use a white background. EXIF orientation is respected." />
-                    <TextBlock TextWrapping="Wrap" Opacity="0.8" Margin="0,12,0,0"
-                               Text="Other tools (Compress, Resize, Images to PDF) will be enabled in upcoming phases." />
+                               Text="Original files are never modified. If an output name exists, a suffix is added. EXIF orientation is respected; transparent JPG output uses a white background." />
                 </StackPanel>
             </ScrollViewer>
         </Border>

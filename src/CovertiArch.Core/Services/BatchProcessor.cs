@@ -7,6 +7,7 @@ public sealed class BatchOptions
     public ToolKind Tool { get; set; } = ToolKind.Convert;
     public string OutputDirectory { get; set; } = string.Empty;
     public ConvertSettings Convert { get; set; } = new();
+    public CompressSettings Compress { get; set; } = new();
 }
 
 public sealed class BatchItemUpdate
@@ -74,6 +75,7 @@ public sealed class BatchProcessor
                 ProcessResult result = options.Tool switch
                 {
                     ToolKind.Convert => await _processor.ConvertAsync(item.SourcePath, options.OutputDirectory, options.Convert, cancellationToken, itemProgress),
+                    ToolKind.Compress => await _processor.CompressToTargetSizeAsync(item.SourcePath, options.OutputDirectory, options.Compress, cancellationToken, itemProgress),
                     _ => ProcessResult.Fail("This tool is not yet implemented.")
                 };
 
