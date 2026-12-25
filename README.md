@@ -1,0 +1,43 @@
+﻿# CovertiArch
+
+Offline Windows desktop app for image conversion and compression. No web views, no cloud services, no telemetry — files never leave the PC.
+
+## Stack
+- C#, .NET 10, WPF (built-in Fluent theme)
+- MVVM with CommunityToolkit.Mvvm
+- Magick.NET-Q8-AnyCPU for image processing
+- xUnit for tests
+- Processing logic lives in `src/CovertiArch.Core`, completely separate from the WPF UI (`src/CovertiArch.App`).
+
+## Phase 1 — App shell + Convert (current)
+- Left sidebar: tool list (Convert active; other tools enabled in later phases)
+- Center: drag-and-drop area and file list (name, size, dimensions, status, message)
+- Right: Convert settings (output JPG / PNG / WebP, quality sliders)
+- Bottom: output folder, progress bar, Process and Cancel buttons
+
+Behavior:
+- Multiple files supported; drop files or a folder
+- Never overwrites or modifies originals; adds `_1`, `_2`, ... suffix when a name exists
+- Background processing keeps the UI responsive; Cancel stops the batch
+- One failed file does not stop the batch; error shown in its row
+- EXIF orientation respected; transparent images flattened onto a white background for JPG
+- Spaces and non-English characters in paths supported
+- JPG, PNG, WebP, HEIC input (HEIC decoding verified with Magick.NET-Q8-AnyCPU 15.1.2); JPG, PNG, WebP output
+
+## How to run
+With .NET 10 SDK installed:
+```
+dotnet run --project src/CovertiArch.App/CovertiArch.App.csproj
+```
+Or launch `src/CovertiArch.App/bin/Debug/net10.0-windows/CovertiArch.App.exe` after building with `dotnet build CovertiArch.slnx`.
+
+Run tests:
+```
+dotnet test CovertiArch.slnx
+```
+
+## Upcoming phases
+2. Compress to target size (KB presets 20/50/100/200, JPG, quality search + dimension step-down)
+3. Resize (pixels / cm / inches, DPI, aspect ratio lock)
+4. Images to PDF (reorderable list, one image per page)
+5. Self-contained win-x64 publish and installer

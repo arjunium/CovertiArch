@@ -1,0 +1,138 @@
+﻿using CovertiArch.Core.Models;
+
+namespace CovertiArch.Core.Services;
+
+public sealed class BatchOptions
+{
+    public ToolKind Tool { get; set; } = ToolKind.Convert;
+    public string OutputDirectory { get; set; } = string.Empty;
+    public ConvertSettings Convert { get; set; } = new();
+}
+
+public sealed class BatchItemUpdate
+{
+    public required string SourcePath { get; init; }
+    public FileWorkStatus Status { get; init; }
+    public double Progress { get; init; }
+    public string? Message { get; init; }
+    public string? OutputPath { get; init; }
+}
+
+public sealed class BatchOutcome
+{
+    public int Succeeded { get; init; }
+    public int Failed { get; init; }
+    public bool Canceled { get; init; }
+}
+
+public sealed class BatchProcessor
+{
+    private readonly IImageProcessor _processor;
+
+    public BatchProcessor(IImageProcessor processor)
+    {
+        _processor = processor;
+    }
+
+    public ImageInfo ReadInfo(string path) => _processor.ReadInfo(path);
+
+    public async Task<BatchOutcome> RunAsync(
+        IReadOnlyList<FileItem> items,
+        BatchOptions options,
+        CancellationToken cancellationToken,
+        IProgress<BatchItemUpdate>? progress = null,
+        Action<FileItem>? itemUpdated = null)
+    {
+        int succeeded = 0, failed = 0;
+        bool canceled = false;
+
+        foreach (var item in items)
+        {
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (item.Status == FileWorkStatus.Failed && item.Message?.StartsWith("Could not read image") == true)
+                {
+                    failed++;
+                    continue;
+                }
+
+                item.Status = FileWorkStatus.Processing;
+                item.Message = "Processing...";
+                item.Progress = 0;
+                itemUpdated?.Invoke(item);
+                progress?.Report(new BatchItemUpdate { SourcePath = item.SourcePath, Status = FileWorkStatus.Processing, Progress = 0, Message = "Processing..." });
+
+                var itemProgress = progress == null ? null : new Progress<double>(p =>
+                {
+                    item.Progress = p * 100.0;
+                    progress.Report(new BatchItemUpdate { SourcePath = item.SourcePath, Status = FileWorkStatus.Processing, Progress = item.Progress });
+                    itemUpdated?.Invoke(item);
+                });
+
+                ProcessResult result = options.Tool switch
+                {
+                    ToolKind.Convert => await _processor.ConvertAsync(item.SourcePath, options.OutputDirectory, options.Convert, cancellationToken, itemProgress),
+                    _ => ProcessResult.Fail("This tool is not yet implemented.")
+                };
+
+                if (result.Success)
+                {
+                    item.Status = FileWorkStatus.Done;
+                    item.OutputPath = result.OutputPath;
+                    item.Message = "Saved: " + Path.GetFileName(result.OutputPath!);
+                    item.Progress = 100;
+                    succeeded++;
+                }
+                else
+                {
+                    item.Status = FileWorkStatus.Failed;
+                    item.Message = result.Error;
+                    item.Progress = 0;
+                    failed++;
+                }
+
+                itemUpdated?.Invoke(item);
+                progress?.Report(new BatchItemUpdate
+                {
+                    SourcePath = item.SourcePath,
+                    Status = item.Status,
+                    Progress = item.Progress,
+                    Message = item.Message,
+                    OutputPath = item.OutputPath
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                canceled = true;
+                item.Status = FileWorkStatus.Failed;
+                item.Message = "Canceled.";
+                failed++;
+                itemUpdated?.Invoke(item);
+            }
+            catch (Exception ex)
+            {
+                // One failed file must never stop the batch.
+                failed++;
+                item.Status = FileWorkStatus.Failed;
+                item.Message = ex.Message;
+                itemUpdated?.Invoke(item);
+            }
+        }
+
+        // Mark still-pending items if cancellation happened between iterations.
+        if (canceled)
+        {
+            foreach (var item in items.Where(i => i.Status == FileWorkStatus.Pending || i.Status == FileWorkStatus.Processing))
+            {
+                item.Status = FileWorkStatus.Failed;
+                item.Message = "Canceled.";
+                failed++;
+                itemUpdated?.Invoke(item);
+            }
+        }
+
+        return new BatchOutcome { Succeeded = succeeded, Failed = failed, Canceled = canceled || cancellationToken.IsCancellationRequested };
+    }
+}

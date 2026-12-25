@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CovertiArch.App/CovertiArch.App.csproj" />
+    <Project Path="src/CovertiArch.Core/CovertiArch.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CovertiArch.Core.Tests/CovertiArch.Core.Tests.csproj" />
+  </Folder>
+</Solution>
