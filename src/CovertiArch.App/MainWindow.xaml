@@ -6,7 +6,7 @@
         xmlns:vm="clr-namespace:CovertiArch.App.ViewModels"
         mc:Ignorable="d"
         Title="CovertiArch" Icon="Assets/app.ico" Height="780" Width="1280" MinHeight="630" MinWidth="1020"
-        Background="#F2F5FA" Foreground="#17233D" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowSurface}" Foreground="{DynamicResource MainText}" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen"
         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
     <Window.DataContext>
         <vm:MainViewModel />
@@ -15,9 +15,9 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource CardSurface}"/>
             <Setter Property="CornerRadius" Value="14"/>
-            <Setter Property="BorderBrush" Value="#E0E6EF"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="18"/>
         </Style>
@@ -40,11 +40,11 @@
                     <Image Source="Assets/mark.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Text="CovertiArch" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/>
                 </StackPanel>
-                <TextBlock DockPanel.Dock="Top" Text="TOOLS" FontWeight="SemiBold" Foreground="#63718A" FontSize="11" Margin="12,0,0,8" />
-                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,6,0,0">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#087C65" VerticalAlignment="Center"/>
-                    <TextBlock Text="Local processing" FontSize="12" Foreground="#53627A" Margin="7,0,0,0"/>
-                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Text="TOOLS" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryText}" FontSize="11" Margin="12,0,0,8" />
+                <DockPanel DockPanel.Dock="Bottom" Margin="12,6,10,0">
+                    <TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="{DynamicResource LocalIndicator}" VerticalAlignment="Center" ToolTip="Local processing"/>
+                    <CheckBox x:Name="DarkModeSwitch" Content="Dark mode" IsChecked="{Binding DarkMode, Mode=TwoWay}" VerticalAlignment="Center"/>
+                </DockPanel>
                 <ListBox ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
@@ -55,8 +55,8 @@
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Border x:Name="Tile" Background="Transparent" CornerRadius="8" Padding="12,9"><ContentPresenter/></Border>
                                         <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#F2F6FC"/></Trigger>
-                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="#E6EFFF"/></Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource HoverSurface}"/></Trigger>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource SelectedSurface}"/></Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Setter.Value>
@@ -67,7 +67,7 @@
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
                                 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{Binding Accent}" Text="{Binding Glyph}" Width="30" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#243453" />
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource MainText}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -86,32 +86,33 @@
 
                 <StackPanel Grid.Row="0">
                 <TextBlock Text="{Binding SelectedTool.Name}" FontSize="26" FontWeight="SemiBold"/>
-                <TextBlock Text="{Binding SelectedTool.Description}" TextWrapping="Wrap" Foreground="#53627A" Margin="0,3,0,16"/>
-                <Border Height="126" BorderBrush="#BDD2FC" BorderThickness="1" CornerRadius="12" Background="#F1F6FF" Margin="0,0,0,16"
+                <TextBlock Text="{Binding SelectedTool.Description}" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" Margin="0,3,0,16"/>
+                <Border Height="126" BorderBrush="{DynamicResource DropBorder}" BorderThickness="1" CornerRadius="12" Background="{DynamicResource DropSurface}" Margin="0,0,0,16"
                         Cursor="Hand" MouseLeftButtonUp="PickFiles"
                         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="#2459CA" HorizontalAlignment="Center" FontSize="25" Margin="0,0,0,8"/>
+                        <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource ActionText}" HorizontalAlignment="Center" FontSize="25" Margin="0,0,0,8"/>
                         <TextBlock Text="{Binding DropTitle}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding FileHint}" Foreground="#53627A" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="12"/>
+                        <TextBlock Text="{Binding FileHint}" Foreground="{DynamicResource SecondaryText}" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="12"/>
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="0,0,0,10">
-                    <Button DockPanel.Dock="Right" Content="+  Add files" Command="{Binding AddFilesCommand}" Foreground="#2459CA" Padding="12,5"/>
+                    <Button DockPanel.Dock="Right" Content="+  Add files" Command="{Binding AddFilesCommand}" Foreground="{DynamicResource ActionText}" Padding="12,5"/>
                     <TextBlock Text="{Binding Files.Count, StringFormat=Files  ·  {0}}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </DockPanel>
                 </StackPanel>
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Files}" AutoGenerateColumns="False" IsReadOnly="True"
-                          CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E9EEF6"
-                          RowHeight="42" ColumnHeaderHeight="34" BorderThickness="0" Background="White"
+                          CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource CardBorder}"
+                          RowHeight="42" ColumnHeaderHeight="34" BorderThickness="0" Background="{DynamicResource CardSurface}"
+                          RowBackground="{DynamicResource CardSurface}" Foreground="{DynamicResource MainText}"
                           SelectionMode="Single" x:Name="FilesGrid" CanUserSortColumns="False"
                           AllowDrop="True" PreviewMouseLeftButtonDown="FilesGrid_PreviewMouseLeftButtonDown"
                           PreviewMouseMove="FilesGrid_PreviewMouseMove" DragOver="FilesGrid_DragOver" Drop="FilesGrid_Drop">
                     <DataGrid.Resources>
                         <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="Background" Value="#F3F6FB"/>
-                            <Setter Property="Foreground" Value="#52627A"/>
+                            <Setter Property="Background" Value="{DynamicResource SubtleSurface}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
                             <Setter Property="Padding" Value="8,4"/>
                             <Setter Property="FontSize" Value="12"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -129,8 +130,8 @@
                             </Setter>
                             <Style.Triggers>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter Property="Background" Value="#E4EEFF"/>
-                                    <Setter Property="Foreground" Value="#163E87"/>
+                                    <Setter Property="Background" Value="{DynamicResource SelectedSurface}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource SelectedText}"/>
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -365,8 +366,8 @@
                                    Text="Each image adds one page. Each PDF adds all its pages in order. Drag rows or use Move up / Move down to arrange files. Unreadable files are skipped and marked with an error." />
                     </StackPanel>
 
-                    <Border Background="#F2F6FC" CornerRadius="8" Margin="0,18,0,0" Padding="12">
-                        <TextBlock TextWrapping="Wrap" Foreground="#485C78" FontSize="13" Text="Originals stay unchanged. Existing names get a numbered suffix."/>
+                    <Border Background="{DynamicResource SubtleSurface}" CornerRadius="8" Margin="0,18,0,0" Padding="12">
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontSize="13" Text="Originals stay unchanged. Existing names get a numbered suffix."/>
                     </Border>
                 </StackPanel>
             </ScrollViewer>
@@ -395,7 +396,7 @@
 
                 <DockPanel Grid.Row="1" Grid.ColumnSpan="5">
                     <ProgressBar DockPanel.Dock="Right" Width="228" Height="6" Minimum="0" Maximum="100" Value="{Binding OverallProgress}" />
-                    <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}" Foreground="#52627A" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
             </Grid>
         </Border>

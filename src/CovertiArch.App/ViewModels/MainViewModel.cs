@@ -57,12 +57,18 @@ public partial class ToolOption : ObservableObject
         ToolKind.ImagesToPdf => "\uE8B3", ToolKind.SplitPdf => "\uE8C6", ToolKind.EditPdf => "\uE70F",
         ToolKind.CropPdf => "\uE7A8", _ => "\uE8A5"
     };
-    public string Accent => Kind switch
+    public string Accent => (Application.Current is App { DarkMode: true }) ? Kind switch
+    {
+        ToolKind.Convert => "#89BCFF", ToolKind.Compress => "#C8A2FF", ToolKind.Resize => "#64DFE6",
+        ToolKind.ImagesToPdf => "#FF92AE", ToolKind.SplitPdf => "#FFAE87", ToolKind.EditPdf => "#91C3FF",
+        ToolKind.CropPdf => "#C7A5FF", _ => "#73E1AF"
+    } : Kind switch
     {
         ToolKind.Convert => "#215DDD", ToolKind.Compress => "#8041C4", ToolKind.Resize => "#087E86",
         ToolKind.ImagesToPdf => "#B42C53", ToolKind.SplitPdf => "#C44A24", ToolKind.EditPdf => "#235CCA",
         ToolKind.CropPdf => "#7950BD", _ => "#067C53"
     };
+    public void RefreshAccent() => OnPropertyChanged(nameof(Accent));
 }
 
 public partial class MainViewModel : ObservableObject
@@ -78,6 +84,14 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<string> ResizeOutputFormats { get; } = new(new[] { "Keep original", "JPG", "PNG", "WebP" });
 
     [ObservableProperty] private ToolOption? selectedTool;
+    [ObservableProperty] private bool darkMode = Application.Current is App { DarkMode: true };
+
+    partial void OnDarkModeChanged(bool value)
+    {
+        if (Application.Current is App app && !app.SetDarkMode(value))
+            StatusText = "Theme changed for this session. Could not save the preference.";
+        foreach (var tool in Tools) tool.RefreshAccent();
+    }
     [ObservableProperty] private string outputFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "CovertiArch Output");
     [ObservableProperty] private string selectedOutputFormat = "JPG";
     [ObservableProperty] private int jpgQuality = 90;

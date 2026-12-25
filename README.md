@@ -2,6 +2,10 @@
 
 Windows desktop app for editing and converting images, PDFs and Office files. CovertiArch processes documents locally without web views, cloud services or telemetry.
 
+## Appearance
+
+Select **Dark mode** at the bottom of the sidebar to switch both windows instantly. Light mode is the default. CovertiArch remembers the setting in `%LOCALAPPDATA%\CovertiArch\theme.txt`. The theme leaves document colors and exports unchanged.
+
 ## Document tools in 1.3.0
 
 - **Split PDF**: leave ranges blank to save every page separately. Enter `1-3, 5, 7-9` to export three PDFs per input. Invalid ranges are rejected before writing that file. Cancel keeps completed parts.
@@ -31,8 +35,8 @@ Use trusted Office documents only. External applications have their own privacy 
 ## Phase 5 — Windows x64 release
 Both packages in `artifacts/release` include .NET 10 and Magick.NET and work offline on Windows 10 build 19041 or newer (x64).
 
-- **Installer:** Run `CovertiArch-1.3.0-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
-- **Portable:** Extract `CovertiArch-1.3.0-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
+- **Installer:** Run `CovertiArch-1.3.1-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
+- **Portable:** Extract `CovertiArch-1.3.1-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
 - The packages are unsigned. Windows may display a publisher warning. Compare `Get-FileHash` results with the accompanying SHA256 text file to check for file corruption.
 
 ## Phase 4 — Images to PDF
