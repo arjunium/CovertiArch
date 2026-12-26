@@ -32,14 +32,14 @@ Use trusted Office documents only. External applications have their own privacy 
 - xUnit for tests
 - Processing logic lives in `src/CovertiArch.Core`, completely separate from the WPF UI (`src/CovertiArch.App`).
 
-## Phase 5 — Windows x64 release
+## Windows x64 release
 Both packages in `artifacts/release` include .NET 10 and Magick.NET and work offline on Windows 10 build 19041 or newer (x64).
 
 - **Installer:** Run `CovertiArch-1.3.1-win-x64-Setup.exe`. It installs for the current user under `%LOCALAPPDATA%\Programs\CovertiArch`, adds a Start Menu shortcut and offers an optional desktop shortcut. Remove it through Settings → Apps → Installed apps.
 - **Portable:** Extract `CovertiArch-1.3.1-win-x64-Portable.zip` and launch `CovertiArch.App.exe`.
 - The packages are unsigned. Windows may display a publisher warning. Compare `Get-FileHash` results with the accompanying SHA256 text file to check for file corruption.
 
-## Phase 4 — Images to PDF
+##  Images to PDF
 - Select **Merge to PDF** in the left sidebar
 - Reorder the file list with the **Move up / Move down** buttons or by dragging rows
 - Set the PDF file name (default `images.pdf`) and embedded image quality
@@ -47,7 +47,7 @@ Both packages in `artifacts/release` include .NET 10 and Magick.NET and work off
 - Unreadable images are skipped with a clear error in their row, and the remaining images still go into the PDF
 - Existing PDFs are never overwritten; a suffix such as `_1` is added
 
-## Phase 3 — Resize
+##  Resize
 - Select **Resize** in the left sidebar
 - Unit: **Pixels**, **Centimeters**, or **Inches** (physical units converted using the DPI setting)
 - Width / Height, DPI (also written to the output file's resolution metadata), **Lock aspect ratio** checkbox
@@ -55,14 +55,14 @@ Both packages in `artifacts/release` include .NET 10 and Magick.NET and work off
 - Output format: **Keep original** (HEIC falls back to JPG), JPG, PNG, or WebP; quality slider for JPG/WebP
 - All previous guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background for JPG, error isolation)
 
-## Phase 2 — Compress to target size
+##  Compress to target size
 - Select **Compress** in the left sidebar
 - Enter a max size in KB (1 KB = 1024 bytes) or click presets **20 / 50 / 100 / 200 KB**
 - Output is always JPG; quality is binary-searched for the highest value that fits without going below quality 40
 - If quality 40 still does not fit, dimensions are reduced step by step (85% per step, preserving aspect ratio) until the target fits
 - All Phase 1 guarantees apply (multi-file, background, cancel, no overwrites, EXIF orientation, white background, error isolation)
 
-## Phase 1 — App shell + Convert
+##  App shell + Convert
 - Left sidebar: Convert, Compress, Resize, Merge to PDF, Split PDF, Edit PDF, Crop PDF and Office to PDF
 - Center: drag-and-drop area and file list (name, size, dimensions, status, message)
 - Right: Convert settings (output JPG / PNG / WebP, quality sliders)
