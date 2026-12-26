@@ -1,4 +1,13 @@
-﻿# CovertiArch
+﻿<p align="center">
+  <img src="docs/covertiarch.png" width="88" alt="CovertiArch icon">
+</p>
+
+<h1 align="center">CovertiArch</h1>
+
+<p align="center">
+  Offline Windows desktop app for image conversion, compression, PDF editing, and Office to PDF.<br>
+  Documents stay on your PC.
+</p>
 
 Windows desktop app for editing and converting images, PDFs and Office files. CovertiArch processes documents locally without web views, cloud services or telemetry.
 
